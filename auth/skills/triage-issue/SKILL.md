@@ -30,6 +30,11 @@ gh pr list --repo pesu-dev/auth --search "<keywords>" --state all      # already
 Decide if it is **breaking** (`.agents/pesudev-skills/auth/docs/api-contract.md`). If it is and the request did not say so,
 escalate before planning.
 
+A request to add CORS, or to call the API from a browser on another site, is a policy question, not
+a feature or a bug: pesu-auth sends no CORS headers on purpose
+(`.agents/pesudev-skills/auth/docs/security.md`, "Cross-origin browser calls"). Point the requester
+to the README section "Calling pesu-auth from a web app", and leave any change to a maintainer.
+
 ## 3. Reproduce (bugs)
 
 Reproduce against a local instance (`run-locally`) or with a failing test. For production-only

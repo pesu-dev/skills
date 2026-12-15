@@ -53,6 +53,8 @@ completeness and scope.
 **Security** (`security-review`)
 
 - No passwords, tokens or new personal data in logs, messages, labels or responses.
+- No CORS: no `CORSMiddleware` or `Access-Control-*` header, and nothing that lets a non-JSON body
+  reach `/authenticate`, unless a maintainer decided it on an issue.
 
 **Tests** (`.agents/pesudev-skills/auth/docs/testing.md`)
 

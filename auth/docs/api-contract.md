@@ -19,7 +19,11 @@ two honest. A change to any of them must update the others.
 
 HEAD routes are separate `@app.head(..., include_in_schema=False)` routes stacked on the GET ones,
 so each operation is documented once. Every response carries `X-Content-Type-Options: nosniff`,
-`Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+`Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`. No response carries `Access-Control-*`
+(CORS) headers, so a page on another origin cannot read any answer, and a preflight `OPTIONS` is a
+`405` like any other method a path does not serve. This is deliberate
+(`.agents/pesudev-skills/auth/docs/security.md`, "Cross-origin browser calls"); callers use their
+own backend.
 
 `/health` answers `{status: true, message: "ok", timestamp, version, environment}`
 (`app/models/health.py`): `version` is the installed package version and `environment` is

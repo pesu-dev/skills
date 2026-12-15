@@ -45,6 +45,16 @@ security relevant.
 - **Browser-side issues.** Every response carries `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`; `/authenticate` and `/health`
   also carry `Cache-Control: no-store`. The API Explorer never stores a token in browser storage.
+- **Cross-origin browser calls.** pesu-auth sends no CORS headers, on purpose (pesu-dev/auth#195).
+  `/authenticate` takes a PESU password: if any site could call it from a browser, a phishing page
+  could collect passwords and check them through pesu-auth in one step. Callers use their own
+  backend, which CORS does not affect (README, "Calling pesu-auth from a web app"). A cross-origin
+  preflight `OPTIONS` gets the standard `405`. A request that skips the preflight (a plain-text,
+  form or multipart body, or none with no `Content-Type`) gets a `400` and never reaches PESU,
+  because FastAPI parses only JSON bodies (`strict_content_type`, on by default). Adding CORS, or
+  anything that lets a non-JSON body reach the route, is a maintainer decision;
+  `test_integration_authenticate_sends_no_cors_headers` fails if `/authenticate` sends
+  `Access-Control-*` headers on the preflight or on a successful sign-in.
 - **Resource exhaustion.** Upstream timeout is 10s; clients are always closed.
 - **Container.** The image runs as the unprivileged UID 10001 with root-owned, read-only application
   files; CI checks the UID.
@@ -76,6 +86,8 @@ security relevant.
 - New inputs are validated by a strict pydantic model; unknown keys rejected.
 - New endpoints: is it safe to leave unauthenticated? `/health` must stay open; anything exposing
   operational data should follow the `METRICS_TOKEN` pattern.
+- No `CORSMiddleware`, `Access-Control-*` header or `strict_content_type=False` unless a maintainer
+  decided it on an issue ("Cross-origin browser calls" above).
 - New dependencies: maintained, widely used, license compatible with MIT, pinned via `uv lock`.
 - Secrets are read from the environment, never hard-coded, and never from `.env` in app code (the
   app does not read `.env`).
