@@ -50,6 +50,9 @@ Search by name; line numbers move.
   (issue 248). Add a fetch only when the page needs it,
   never make the sidebar wait for it, and give it its own `catch`, so a failure only hides its own
   part: `loadEnvironment()` is the pattern.
+- **Same origin only.** The page calls the API with relative URLs (`new URL(path, location.origin)`),
+  which is why it works although pesu-auth sends no CORS headers. Never point it at another host,
+  and never add CORS to make that work (`.agents/pesudev-skills/auth/docs/security.md`).
 - **Older or failing servers.** If a response lacks a field the page wants, the element stays
   hidden; the rest of the page works.
 - **Accessibility.** A new control is a `<button>` with an `aria-label` (and `type="button"` inside

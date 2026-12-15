@@ -57,7 +57,8 @@ async def foo() -> JSONResponse:
 - A GET that monitors or scripts may call also gets a HEAD route, stacked above it and kept out of the
   schema, as `/health` has: `@app.head("/foo", include_in_schema=False)`. A protected route repeats
   its `dependencies=` on the HEAD route too.
-- Security headers, 404s and 405s are handled for every route already; add nothing for them.
+- Security headers, 404s and 405s are handled for every route already; add nothing for them. Add no
+  CORS headers either: pesu-auth sends none, on purpose (`.agents/pesudev-skills/auth/docs/security.md`).
 - Timestamps: `datetime.datetime.now(IST).isoformat()`.
 - Use the module singletons (`metrics`, `pesu_academy`) by name at call time, never captured.
 - Protected endpoint: `dependencies=[Depends(require_metrics_token)]`, or a new dependency built the
