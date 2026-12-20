@@ -42,8 +42,10 @@ and PESU's error envelope in an HTTP 200 included, is PESU answering. After 5 fa
 circuit opens: for 30 seconds every login gets a `503` (`UpstreamUnavailableError`) at once and
 nothing is sent to PESU, then one login is let through as a trial, whose outcome closes the circuit
 or opens it for another 30 seconds. Nothing probes PESU in the background. The login and the profile
-call share one count and a successful login resets it, so a profile call that fails on its own never
-opens the circuit (pesu-dev/auth#273).
+call share one count, and every successful login resets it, so while only the profile call fails the
+circuit seldom opens: each login with a profile waits out the timeout and gets a 502. It opens only
+when five profile calls fail with no successful login between them, as when several logins with a
+profile run at once, and then it turns away logins without a profile too (pesu-dev/auth#273).
 
 ## Reading the profile
 
@@ -103,8 +105,8 @@ Signals, in the order they usually appear:
 ## Investigating safely
 
 Use only the `.env` test account, a handful of requests, and no loops. Never send the test account
-a wrong password: through pesu-auth, five failed logins lock a username out of that instance for up to 15
-minutes, so try a failing login with a made-up username. pesu-auth also turns away more than 20
+a wrong password: through pesu-auth, five failed logins lock a username out of that instance for
+up to 15 minutes, so try a failing login with a made-up username. pesu-auth also turns away more than 20
 `/authenticate` requests a minute from one address, locally included unless the limits are turned
 off (`PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0`). Save captured responses
 **outside the repository**, redacted (names, IDs, emails, phone numbers, dates of birth, and the

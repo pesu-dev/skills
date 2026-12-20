@@ -54,8 +54,8 @@ upstream client" in `.agents/pesudev-skills/auth/docs/architecture.md`, the flow
    failures in a row), `COOL_DOWN_SECONDS` (30), `MAX_CONCURRENT_LOGINS` (20),
    `PERMIT_WAIT_SECONDS` (5, longer than a typical login of about 2.5 seconds plus 0.9 for the
    profile) and `BUSY_RETRY_AFTER_SECONDS` (5). Changing one means changing the numbers in the
-   repository's `docs/architecture.md`, `docs/testing.md` (benchmarks) and the README's "Rate
-   limits".
+   repository's `docs/architecture.md`, `docs/testing.md` (benchmarks), `docs/deployment.md`
+   (monitoring) and the README's "Rate limits".
 1. **No upstream call outside a request**, so the app and `TestClient(app)` start without network
    access.
 1. **Parse failures stay private.** Never log or chain a pydantic `ValidationError` from a PESU
@@ -97,7 +97,8 @@ uv run python -m app.app                             # then, in another shell:
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A3 httpClients
 ```
 
-After some logins and at rest, `created - closed` must be **0**, and `upstreamCircuitState` **0**. Stop the server with Ctrl+C and
-check the log shows a clean shutdown with no "Task was destroyed" or "Unclosed client" warnings. For
-load behaviour, run the `benchmark` skill with `--parallel` against the local server (small request
-counts: it logs in to PESU for real) and check the client counts again.
+After some logins and at rest, `created - closed` must be **0**, and `upstreamCircuitState` **0**.
+Stop the server with Ctrl+C and check the log shows a clean shutdown with no "Task was destroyed" or
+"Unclosed client" warnings. For load behaviour, run the `benchmark` skill with `--parallel` against
+the local server (small request counts: it logs in to PESU for real) and check the client counts
+again.

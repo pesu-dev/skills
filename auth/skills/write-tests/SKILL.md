@@ -25,7 +25,11 @@ File and function names start with `test_` (pre-commit enforces it). Name tests 
 ## 2. Reuse the fixtures
 
 Constants and shared fixtures live in `tests/unit/conftest.py` (and `tests/conftest.py` for the live
-tests). Add new constants there, exposed through fixtures, never at the top of a test file.
+tests). Add new constants there, exposed through fixtures, never at the top of a test file. Among
+them: `clock`, a fake monotonic clock to move instead of sleeping, and `forwarded_for`, the
+`X-Forwarded-For` header the hosted environments send. The autouse `_fresh_limits` in
+`tests/conftest.py` turns the rate limits off and gives every test a new circuit breaker and
+bulkhead; a test of a limit installs its own (`.agents/pesudev-skills/auth/docs/testing.md`).
 
 ```python
 from unittest.mock import patch

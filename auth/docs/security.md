@@ -57,13 +57,18 @@ security relevant.
   `test_integration_authenticate_sends_no_cors_headers` fails if `/authenticate` sends
   `Access-Control-*` headers on the preflight or on a successful sign-in.
 - **Password guessing through pesu-auth.** Anyone could otherwise try passwords against any
-  student's account as fast as PESU answers, and PESU could block the one address all of
-  pesu-auth's logins come from (#190). `/authenticate` allows 20 requests a minute per client
+  student's account as fast as PESU answers, and PESU could block the one address all of pesu-auth's
+  logins come from (pesu-dev/auth#190). `/authenticate` allows 20 requests a minute per client
   address and 5 failed logins (`401`s) per username in 15 minutes, both checked before PESU is
   called. Over the username's limit even the right password gets a `429`, so guessing stops rather
   than slows. Logins still in progress count, so a burst of concurrent guesses cannot get past, and
-  usernames are compared after `casefold()`, so changing the case buys nothing. Accepted trade-off:
-  anyone who knows a username can keep it out of pesu-auth for 15 minutes; the README says so.
+  usernames are compared after `casefold()`, so changing the case buys nothing. An account's SRN,
+  PRN, email and phone number are different usernames, though, each with its own 5 (the README says
+  so), and the per-address limit is only per address: a caller with many addresses (an IPv6 /48
+  holds 65,536 /64s) gets 20 a minute from each. The per-username limit is what bounds the guesses
+  at one account. Accepted trade-off: anyone who knows a username can keep it out of pesu-auth with
+  5 failed logins every 15 minutes; the README tells callers that the right password is turned away
+  too.
 - **Forged client addresses.** The client is the entry of `X-Forwarded-For` that
   `PESU_AUTH_TRUSTED_PROXIES` places from the right (`3` on Render), so entries a client adds on the
   left cannot buy it a fresh limit; `True-Client-IP` and `CF-Connecting-IP` are never trusted. A
@@ -71,9 +76,9 @@ security relevant.
   start without the setting, so they never key every request by the proxy's address. The
   `change-rate-limits` skill has the evidence and how to measure it again.
 - **Rate-limiter memory.** Each limiter remembers at most 10,000 keys, forgetting the one quiet
-  longest, and drops a key once its window has passed. So a flood of distinct usernames could make
-  a limiter forget a target's failures, but each one costs the attacker a real PESU `401` within
-  their own per-address limit.
+  longest, and drops the keys whose window has passed as it records new hits. So a flood of
+  distinct usernames could make a limiter forget a target's failures, but each one costs the
+  attacker a real PESU `401` within their own per-address limit.
 - **The circuit breaker as a lever.** If some input made PESU answer `5xx`, a caller could keep the
   circuit open and every login would get a `503` for 30 seconds at a time. Only transport failures
   and `5xx` responses count (never a `401`, never our own exceptions), and the per-address limit

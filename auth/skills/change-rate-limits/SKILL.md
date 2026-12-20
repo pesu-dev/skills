@@ -14,14 +14,14 @@ breaker and the bulkhead are in `change-upstream-client`.
 
 ## Where things are
 
-| What                                    | Where                                                                                                                                    |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| The per-IP limit                        | `SlidingWindowLimiter` in `app/ratelimit.py`; the singleton `ip_rate_limiter` in `app/app.py`                                            |
-| The per-username limit on failed logins | `FailedLoginLimiter.attempt` in `app/ratelimit.py`; the singleton `username_failure_limiter` in `app/app.py`                             |
-| The client's address                    | `client_ip(request)` and `_bucket` in `app/ratelimit.py`, reading `TRUSTED_PROXIES` at call time                                         |
-| The settings                            | `_whole_number` and the five module constants in `app/ratelimit.py`; `require_trusted_proxies`, called from the lifespan in `app/app.py` |
-| Where the route checks them             | `authenticate` in `app/app.py`: the IP limit, then `with username_failure_limiter.attempt(username):` around `pesu_academy.authenticate` |
-| The error                               | `RateLimitError` (429) in `app/exceptions/limits.py`; `_retry_after_header` builds `Retry-After`                                         |
+| What                                    | Where                                                                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The per-IP limit                        | `SlidingWindowLimiter` in `app/ratelimit.py`; the singleton `ip_rate_limiter` in `app/app.py`                                                                   |
+| The per-username limit on failed logins | `FailedLoginLimiter.attempt` in `app/ratelimit.py`; the singleton `username_failure_limiter` in `app/app.py`                                                    |
+| The client's address                    | `client_ip(request)` and `_bucket` in `app/ratelimit.py`, reading `TRUSTED_PROXIES` at call time                                                                |
+| The settings                            | `_whole_number`, which reads the five settings into module constants in `app/ratelimit.py`; `require_trusted_proxies`, called from the lifespan in `app/app.py` |
+| Where the route checks them             | `authenticate` in `app/app.py`: the IP limit, then `with username_failure_limiter.attempt(username):` around `pesu_academy.authenticate`                        |
+| The error                               | `RateLimitError` (429) in `app/exceptions/limits.py`; `_retry_after_header` builds `Retry-After`                                                                |
 
 The defaults: 20 requests a minute per client address, and 5 failed logins per username in 15
 minutes. `MAX_KEYS` (10,000) caps the keys each limiter remembers.
@@ -55,7 +55,9 @@ minutes. `MAX_KEYS` (10,000) caps the keys each limiter remembers.
 1. **Only a rejected password counts as a failed login.** `AuthenticationError` records a failure; a
    success clears the username's failures; any other ending (a 502, a 503, cancellation) neither
    counts nor clears. Logins still in progress count against the limit, so a burst of concurrent
-   guesses cannot all get through before the first fails. Usernames are compared after `casefold()`.
+   guesses cannot all get through before the first fails. Usernames are compared after `casefold()`;
+   an account's SRN, PRN, email and phone number are still different usernames, each with its own
+   limit, as the README says.
    The log says "Too many failed logins" when the failures alone reach the limit, and "Too many
    logins in progress" when logins in progress make up the rest; the caller gets the same 429.
 1. **The state is per process and unsynchronised.** Every read and write of a limiter happens with no
@@ -71,8 +73,8 @@ minutes. `MAX_KEYS` (10,000) caps the keys each limiter remembers.
 
 ## The proxy count on Render
 
-Render sets `PESU_AUTH_TRUSTED_PROXIES=3`. It was measured on a PR preview for #272 with a temporary
-echo route:
+Both Render services need `PESU_AUTH_TRUSTED_PROXIES=3`. It was measured on a PR preview for
+pesu-dev/auth#272 with a temporary echo route:
 
 - `X-Forwarded-For` arrives as `<client>, <cloudflare-edge>, <render-private 10.x>`, and the peer is
   that same 10.x address, so the client is the third entry from the right;
@@ -127,13 +129,15 @@ while a username is locked, and the documented 429 still matches a real response
   401, 401, then 429 with `Retry-After` close to 900.
 
 - After the merge, on staging, a maintainer or an agent with permission can repeat the check
-  #272 used: five wrong passwords for a made-up username, then a 429 with `Retry-After` close to 900;
-  more requests with different forged `X-Forwarded-For` headers all get 429; and the 21st request in
-  a minute from one address gets a 429 with `Retry-After` of at most 60. That is five PESU calls.
+  pesu-dev/auth#272 used: five wrong passwords for a made-up username, then a 429 with `Retry-After`
+  close to 900; more requests for that username with different forged `X-Forwarded-For` headers all
+  get 429; and, sent within the same minute, the 21st request from one address gets a 429 with
+  `Retry-After` of at most 60. Only the five failures reach PESU.
 
 ## Never
 
-- Send a wrong password for the `TEST_*` account: five lock it out of that instance for up to 15 minutes.
+- Send a wrong password for the `TEST_*` account: five lock it out of that instance for up to 15
+  minutes.
 - Change a hosted environment's limits or `PESU_AUTH_TRUSTED_PROXIES` yourself: a maintainer sets
   the Render variables.
 - Log, return or label an IP address, or key a limit on anything but `client_ip`.

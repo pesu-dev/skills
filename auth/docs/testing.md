@@ -118,8 +118,11 @@ needs protection sets it: `monkeypatch.setattr("app.metrics.auth.METRICS_TOKEN",
 gives `app.app.pesu_academy` a new breaker and bulkhead for every test. Without it, failures in one
 test would open the shared circuit for the next, repeated 401s would lock the test usernames, and
 the bulkhead's semaphore would be bound to another test's event loop. A test that needs a limit
-installs its own, and reads the client from `X-Forwarded-For` as the hosted environments do. The
-`hosted_proxies`, `forwarded_for` and `clock` fixtures are in `tests/unit/conftest.py`:
+installs its own, and reads the client from `X-Forwarded-For` as the hosted environments do.
+`hosted_proxies`, `forwarded_for` and `clock` are in `tests/unit/conftest.py`; `client` and
+`collector` are each test file's own. In `tests/unit/test_authenticate_flow.py`, whose `client` runs
+the app with a fresh collector, the `ip_limit` fixture (2 requests a minute) is built like this, and
+`failure_limit` (2 failed logins) the same way:
 
 ```python
 @pytest.fixture
@@ -130,15 +133,15 @@ def ip_limit(monkeypatch, hosted_proxies):
     return limiter
 
 
-def test_x(client, ip_limit, forwarded_for):
+def test_x(client, pesu_up, ip_limit, forwarded_for):
     response = client.post(
         "/authenticate", json={"username": "user", "password": "pass"}, headers=forwarded_for("198.51.100.20")
     )
     ...
 ```
 
-For `PESUAcademy` itself, pass a breaker and a bulkhead, and move the fake `clock` instead of
-sleeping:
+For `PESUAcademy` itself, as in `tests/unit/test_pesu.py` (whose `collector` is a plain
+`MetricsCollector`), pass a breaker and a bulkhead, and move the fake `clock` instead of sleeping:
 
 ```python
 @pytest.mark.asyncio

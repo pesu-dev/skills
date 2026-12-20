@@ -89,8 +89,8 @@ reintroduce either.
 `Retry-After` on the 429 and the 503s is a whole number of seconds, rounded up and at least 1
 (`_retry_after_header` in `app/exceptions/limits.py`), so a caller who waits that long is not turned
 away again by the same limit. It is documented on each of those responses as `RETRY_AFTER_HEADER` in
-`app/docs/authenticate.py`, and in the README's "Response headers". The 429 is the same for both
-limits, so a caller cannot tell from the response which one it reached.
+`app/docs/authenticate.py`, and in the README's "Response headers". The 429's body is the same for
+both limits; only the log's `detail` says which one was reached.
 
 ## How the contract is enforced
 
@@ -131,8 +131,8 @@ The project version in `pyproject.toml` is the API version, published in `/opena
 
 Additive changes are compatible: a new optional request field, a new response or profile field
 (callers must tolerate unknown keys), a new route, a new metric. A new status for a new condition
-is too: 5.14.0 added the 429 and the 503s as a minor (#272), and the README tells callers to wait
-`Retry-After` before trying again.
+is too: 5.14.0 added the 429 and the 503s as a minor (pesu-dev/auth#272), and the README tells
+callers to wait `Retry-After` before trying again.
 
 ## Deprecation pattern
 
