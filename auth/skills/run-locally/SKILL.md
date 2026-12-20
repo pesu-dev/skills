@@ -17,6 +17,12 @@ Startup makes no call to PESU Academy, so the app starts offline; only `/authent
 reach pesuacademy.com. Run the server in the background or a second shell, and stop it when you are
 done.
 
+The rate limits apply locally too: 20 `/authenticate` requests a minute from one address, and 5
+failed logins per username in 15 minutes (the `INVALID_USER` request below counts as one). For
+repeated runs, start the server with them off:
+`PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0 uv run python -m app.app`. Never send
+the test account a wrong password.
+
 ## Smoke test
 
 ```bash
@@ -26,6 +32,7 @@ curl -s localhost:5000/health                                             # {"st
 curl -sI localhost:5000/health                                            # HEAD 200, with the security headers
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" localhost:5000/readme   # 308 https://github.com/pesu-dev/auth
 curl -s localhost:5000/metrics | head -5                                  # Prometheus text
+curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep upstreamCircuitState   # 0: closed
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | head -20
 curl -s "localhost:5000/metrics?fmt=xml"                                  # 400, standard error body
 curl -s localhost:5000/nope                                               # 404, standard error body
@@ -60,6 +67,10 @@ sleep 5 && curl --fail --max-time 10 http://localhost:5000/health && echo OK
 docker logs pesu-auth-smoke | tail -20
 docker stop pesu-auth-smoke
 ```
+
+The image starts as `development` with nothing set. To start it as `staging` or `production`, pass
+`-e PESU_AUTH_TRUSTED_PROXIES=<n>` too (`1` behind one reverse proxy that appends to
+`X-Forwarded-For`): without it the app refuses to start and the container exits with code 3.
 
 Run it whenever the change touches runtime code paths used at startup, dependencies, `uv.lock` or
 the `Dockerfile`. The image copies only `pyproject.toml`, `uv.lock`, `README.md` and `app/` into the

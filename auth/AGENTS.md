@@ -36,6 +36,7 @@ uv sync --all-groups                         # install everything (Python 3.14, 
 cp .env.example .env                         # then fill TEST_* for live tests (never commit .env)
 uv run pre-commit install                    # hooks run on commit
 uv run python -m app.app --debug             # http://localhost:5000: API Explorer at /, Swagger at /docs
+PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0 uv run python -m app.app   # without the rate limits (benchmarks)
 uv run python scripts/run_tests.py           # canonical test run, 100% line and branch coverage gate
 uv run pytest tests/unit -q                  # fast offline tests
 uv run pre-commit run --all-files            # everything CI runs
@@ -48,6 +49,9 @@ docker build . --tag pesu-auth && docker run --rm -p 5000:5000 pesu-auth
 ```
 app/app.py              FastAPI app: lifespan, routes, exception handlers, middleware, OpenAPI override, CLI
 app/pesu.py             PESUAcademy: login and profile calls to PESU Academy, building the profile, client lifecycle
+app/resilience.py       CircuitBreaker and Bulkhead between the logins and PESU Academy
+app/ratelimit.py        the /authenticate rate limits (per client IP, per username's failed logins), client_ip,
+                        and their PESU_AUTH_* settings
 app/models/             RequestModel, ResponseModel, ProfileModel, MetricsModel, HealthModel (strict, camelCase);
                         upstream.py: the shapes read from PESU Academy
 app/exceptions/         PESUAcademyError and subclasses (status code and fixed message live on the exception)
@@ -73,7 +77,8 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
 1. **Never log, print, store or echo a password, a token or new personal data.** Not in logs,
    exceptions, metrics labels, test output, commits, PRs or reports. The username and the whole
    profile (gender and date of birth included) are logged at INFO by design, for tracing; that is
-   not a defect. (`.agents/pesudev-skills/auth/docs/security.md`)
+   not a defect. A client's IP address is personal data too: it is only ever a rate-limit key, held
+   in memory. (`.agents/pesudev-skills/auth/docs/security.md`)
 1. **Errors are exceptions.** Raise a `PESUAcademyError` subclass with its fixed `message`, and put
    the specifics in `detail=`, which only the log sees; the handlers render
    `{status, message, timestamp}` for every error, 404 and 405 included. Validation failures are 400,
@@ -82,7 +87,8 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
    `strict=True`, and request models `extra="forbid"`. Every route has tags, a docstring and an
    `app/docs/` module; `tests/unit/test_openapi_docs.py` enforces it. (`.agents/pesudev-skills/auth/docs/api-contract.md`)
 1. **Every upstream call** goes through `_upstream_call` and every `httpx2.AsyncClient` is closed on
-   every path, including cancellation. (`.agents/pesudev-skills/auth/docs/architecture.md`)
+   every path, including cancellation. Nothing reaches PESU Academy without passing the rate limits,
+   the circuit breaker and a bulkhead slot first. (`.agents/pesudev-skills/auth/docs/architecture.md`)
 1. **Metric labels are bounded** and each fact is recorded in exactly one layer. (`.agents/pesudev-skills/auth/docs/metrics.md`)
 1. **Code style is enforced**: Google docstrings and full annotations on everything in `app/`,
    ruff with line length 120, comments explain *why*. (`.agents/pesudev-skills/auth/docs/conventions.md`)
@@ -124,35 +130,36 @@ firewall.
 Each skill is `.agents/skills/<name>/SKILL.md`. If your tool loads skills from `.agents/skills`, use
 them that way; otherwise, when a task matches a row below, open that `SKILL.md` and follow it.
 
-| Skill                    | Use when                                                                   |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `setup-environment`      | First time in a clone, or the environment is broken                        |
-| `navigate-codebase`      | You need to find where something happens or understand a flow              |
-| `triage-issue`           | Starting from a GitHub issue or a vague request                            |
-| `implement-feature`      | Any change end to end: the orchestrator for everything below               |
-| `fix-bug`                | Something behaves wrongly; reproduce, test, fix                            |
-| `refactor`               | Restructuring without behaviour change                                     |
-| `add-endpoint`           | A new route                                                                |
-| `change-api-explorer`    | Changing the API Explorer page at `/`                                      |
-| `change-api-models`      | Changing request, response or profile fields or validation                 |
-| `update-scraper`         | PESU Academy's API changed, or a profile field is added or changed         |
-| `add-metric`             | A new counter, gauge or summary                                            |
-| `add-error-type`         | A new failure mode that needs its own status or message                    |
-| `add-configuration`      | A new or changed environment variable or command-line flag                 |
-| `change-upstream-client` | Anything touching the HTTP client, its lifecycle, timeouts or cancellation |
-| `update-dependencies`    | Adding, upgrading or removing packages, Python or tooling versions         |
-| `update-docs`            | README, `docs/`, OpenAPI docs, CONTRIBUTING, docstrings                    |
-| `write-tests`            | Adding or fixing tests                                                     |
-| `run-tests`              | Running the suite and reporting results truthfully                         |
-| `run-locally`            | Running the app or the Docker image and smoke-testing endpoints            |
-| `benchmark`              | Measuring latency or throughput against a running instance                 |
-| `review-change`          | Reviewing a diff (yours or someone else's)                                 |
-| `review-pull-request`    | Reviewing or re-reviewing a contributor's PR for a maintainer, on GitHub   |
-| `security-review`        | Any change to input handling, logging, auth, upstream, dependencies        |
-| `bump-version`           | Preparing the version bump for a PR                                        |
-| `open-pull-request`      | Committing, pushing the branch and opening the PR                          |
-| `fix-ci`                 | A GitHub Actions check failed                                              |
-| `diagnose-production`    | Production or staging misbehaves; reading `/metrics` and status pages      |
+| Skill                    | Use when                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `setup-environment`      | First time in a clone, or the environment is broken                                                             |
+| `navigate-codebase`      | You need to find where something happens or understand a flow                                                   |
+| `triage-issue`           | Starting from a GitHub issue or a vague request                                                                 |
+| `implement-feature`      | Any change end to end: the orchestrator for everything below                                                    |
+| `fix-bug`                | Something behaves wrongly; reproduce, test, fix                                                                 |
+| `refactor`               | Restructuring without behaviour change                                                                          |
+| `add-endpoint`           | A new route                                                                                                     |
+| `change-api-explorer`    | Changing the API Explorer page at `/`                                                                           |
+| `change-api-models`      | Changing request, response or profile fields or validation                                                      |
+| `update-scraper`         | PESU Academy's API changed, or a profile field is added or changed                                              |
+| `add-metric`             | A new counter, gauge or summary                                                                                 |
+| `add-error-type`         | A new failure mode that needs its own status or message                                                         |
+| `add-configuration`      | A new or changed environment variable or command-line flag                                                      |
+| `change-upstream-client` | Anything touching the HTTP client, its lifecycle, timeouts or cancellation, the circuit breaker or the bulkhead |
+| `change-rate-limits`     | The per-IP or per-username limits on `/authenticate`, their settings, or how the client's address is found      |
+| `update-dependencies`    | Adding, upgrading or removing packages, Python or tooling versions                                              |
+| `update-docs`            | README, `docs/`, OpenAPI docs, CONTRIBUTING, docstrings                                                         |
+| `write-tests`            | Adding or fixing tests                                                                                          |
+| `run-tests`              | Running the suite and reporting results truthfully                                                              |
+| `run-locally`            | Running the app or the Docker image and smoke-testing endpoints                                                 |
+| `benchmark`              | Measuring latency or throughput against a running instance                                                      |
+| `review-change`          | Reviewing a diff (yours or someone else's)                                                                      |
+| `review-pull-request`    | Reviewing or re-reviewing a contributor's PR for a maintainer, on GitHub                                        |
+| `security-review`        | Any change to input handling, logging, auth, upstream, dependencies                                             |
+| `bump-version`           | Preparing the version bump for a PR                                                                             |
+| `open-pull-request`      | Committing, pushing the branch and opening the PR                                                               |
+| `fix-ci`                 | A GitHub Actions check failed                                                                                   |
+| `diagnose-production`    | Production or staging misbehaves; reading `/metrics` and status pages                                           |
 
 ## Roles
 

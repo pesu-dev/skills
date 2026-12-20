@@ -24,8 +24,10 @@ exception message, a metric label, a response field or a file, note what data ca
 | Can a caller write lines into the log?                              | Logged caller input stays printable-only (`RequestModel.validate_username`); logged upstream text uses `!r`                                                                                     |
 | Could two callers share a session?                                  | One client per login, created in `authenticate` and closed in its `finally`; nothing kept on `self` (`change-upstream-client`)                                                                  |
 | Is new input validated strictly?                                    | Pydantic model with `strict=True`, `extra="forbid"`; lengths or formats constrained where it matters                                                                                            |
-| Can a caller create unbounded metric series or memory growth?       | Labels from closed sets only; no per-user or per-path caches                                                                                                                                    |
-| Can a caller make us hammer PESU?                                   | No retries in loops, no fan-out per request                                                                                                                                                     |
+| Can a caller create unbounded metric series or memory growth?       | Labels from closed sets only; per-key state (like the rate limiters') capped and expiring; no other per-user or per-path caches                                                                 |
+| Can a caller make us hammer PESU?                                   | No retries in loops, no fan-out per request; every path to PESU passes the rate limits, the circuit breaker and a bulkhead slot (`change-rate-limits`, `change-upstream-client`)                |
+| Can an IP address reach a log, `detail`, metric label or response?  | The client's address is a rate-limit key only; check every new use of `client_ip`, `request.client` or a forwarding header                                                                      |
+| Can a forged header change who the client is?                       | The client's address comes from `client_ip` only, never the leftmost `X-Forwarded-For` entry, `True-Client-IP` or `CF-Connecting-IP`                                                            |
 | Can a page on another origin call the API from a browser?           | No `CORSMiddleware`, no `Access-Control-*` header, no `strict_content_type=False`: each is a maintainer decision (`.agents/pesudev-skills/auth/docs/security.md`, "Cross-origin browser calls") |
 | Secret comparison                                                   | `secrets.compare_digest` on bytes, as in `app/metrics/auth.py`                                                                                                                                  |
 | Error detail leakage                                                | Fixed `message`, specifics only in `detail`; 500s generic; upstream text not forwarded to callers                                                                                               |
@@ -38,6 +40,7 @@ Searches over the diff:
 ```bash
 git diff origin/dev...HEAD | rg -n "logging\.(info|warning|error|exception|debug)"   # 1. new log calls
 git diff origin/dev...HEAD | rg -in "password|token|secret|PES[12][0-9]{3}"           # 2. secrets and PRNs
+git diff origin/dev...HEAD | rg -in "x-forwarded-for|client\.host|true-client-ip|cf-connecting-ip"   # 3. client addresses
 ```
 
 ## 3. Prove it

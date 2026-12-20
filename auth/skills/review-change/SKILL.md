@@ -29,7 +29,8 @@ completeness and scope.
   boundary, wrong type, unknown key)?
 - Every exit path of each changed function: success, each exception, cancellation.
 - Async: no blocking calls on the event loop (parsing in `to_thread`), no lock held across an await
-  on upstream, background tasks strong-referenced and their exceptions retrieved.
+  on upstream, background tasks strong-referenced and their exceptions retrieved. The rate limiters
+  and the circuit breaker read and write their state with no await in between; keep it so.
 
 **API contract** (`.agents/pesudev-skills/auth/docs/api-contract.md`)
 
@@ -40,7 +41,9 @@ completeness and scope.
 **Upstream client** (`change-upstream-client` invariants), if `app/pesu.py` or `app/models/upstream.py` changed
 
 - Clients closed exactly once on every path; one client per login; `_upstream_call` around every
-  upstream request; transport errors mapped to the step's error.
+  upstream request, given `self._breaker`; transport errors mapped to the step's error.
+- Every login enters the circuit breaker, then a bulkhead slot, then checks the breaker again before
+  calling PESU (`change-upstream-client`).
 - Values returned as PESU sends them, from one source, or null; a changed field null and counted, not
   a failed login; no new field read that the API does not return; parse errors never logged or
   chained.
@@ -52,7 +55,10 @@ completeness and scope.
 
 **Security** (`security-review`)
 
-- No passwords, tokens or new personal data in logs, messages, labels or responses.
+- No passwords, tokens or new personal data in logs, messages, labels or responses; no client IP
+  address anywhere but the rate limiters' keys.
+- The rate limits are still checked before PESU is called, inside the route's `try`
+  (`change-rate-limits`).
 - No CORS: no `CORSMiddleware` or `Access-Control-*` header, and nothing that lets a non-JSON body
   reach `/authenticate`, unless a maintainer decided it on an issue.
 

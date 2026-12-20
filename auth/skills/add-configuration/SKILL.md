@@ -7,12 +7,14 @@ description: Add or change a pesu-auth setting - an environment variable the app
 
 Settings the app has today:
 
-| Setting                 | How it is read                                                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--host`, `--debug`     | `_build_arg_parser()` in `app/app.py`                                                                                                                              |
-| `--port`, `PORT`        | `--port`, whose default comes from `PORT` (Render sets it)                                                                                                         |
-| `METRICS_TOKEN`         | Once at import, in `app/metrics/auth.py`: the dependency that checks it is built then. Blank means unset                                                           |
-| `PESU_AUTH_ENVIRONMENT` | Once at startup, in the lifespan: checked against `Environment` (`app/models/health.py`), kept on `app.state.environment`, reported by `/health`. Blank is invalid |
+| Setting                                                                                                                                        | How it is read                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--host`, `--debug`                                                                                                                            | `_build_arg_parser()` in `app/app.py`                                                                                                                                                                                                 |
+| `--port`, `PORT`                                                                                                                               | `--port`, whose default comes from `PORT` (Render sets it)                                                                                                                                                                            |
+| `METRICS_TOKEN`                                                                                                                                | Once at import, in `app/metrics/auth.py`: the dependency that checks it is built then. Blank means unset                                                                                                                              |
+| `PESU_AUTH_ENVIRONMENT`                                                                                                                        | Once at startup, in the lifespan: checked against `Environment` (`app/models/health.py`), kept on `app.state.environment`, reported by `/health`. Blank is invalid                                                                    |
+| `PESU_AUTH_IP_RATE_LIMIT`, `PESU_AUTH_IP_RATE_WINDOW_SECONDS`, `PESU_AUTH_USERNAME_FAILURE_LIMIT`, `PESU_AUTH_USERNAME_FAILURE_WINDOW_SECONDS` | Once at import, in `app/ratelimit.py`, through `_whole_number`, because the limiters in `app/app.py` are built from them. Defaults 20, 60, 5 and 900; a window is at least 1, a limit at least 0 (`0` turns it off). Blank is invalid |
+| `PESU_AUTH_TRUSTED_PROXIES`                                                                                                                    | Once at import, in `app/ratelimit.py`, read by `client_ip` at call time. Unset is allowed in `development` and refused in `staging` and `production` by `require_trusted_proxies` in the lifespan. Render needs `3`                   |
 
 The app never reads `.env`; only the tests and the benchmark scripts do.
 
@@ -25,7 +27,10 @@ maintainer has to agree to it and set it on Render.
 1. **Does it need to be a setting?** Only if deployments or developers need different values; a
    constant in the code is simpler and needs no Render change.
 1. **When is it read?** Once at startup in the lifespan, onto `app.state`, unless something needs it
-   while modules are imported (a dependency built at import, like `METRICS_TOKEN`). Never per
+   while modules are imported: a dependency built at import, like `METRICS_TOKEN`, or a module
+   singleton built from it, like the rate limiters in `app/app.py`. A bad value read at import
+   raises while `app.app` is imported, so the app exits with code 1 instead of 3, and every test
+   errors at collection. Never per
    request: a setting must not change halfway through a process's life.
 1. **Read it with `os.environ.get("NAME", default)` or `os.getenv("NAME")`, written out literally.**
    `tests/unit/test_docs.py` finds the variables the app reads with that pattern and fails if
@@ -37,7 +42,9 @@ maintainer has to agree to it and set it on Render.
 1. **Validate, and fail at startup.** A setting with a fixed set of values gets a `Literal` alias
    checked with `typing.get_args`, as `Environment` is. A bad value raises `ValueError` in the
    lifespan, naming the variable, the allowed values and the value it got: uvicorn then exits with
-   code 3, a Render deploy fails instead of going live, and Deploy to Production rolls back. Never
+   code 3, a Render deploy fails instead of going live, and Deploy to Production rolls back. A whole
+   number goes through `_whole_number` in `app/ratelimit.py`, which takes ASCII digits only (no sign,
+   spaces or underscores) and checks a minimum. Never
    fall back to the default for a value that is set but wrong.
 1. **Secrets** (a token, a key): never logged or echoed in an error, compared with
    `secrets.compare_digest`, and given a placeholder, never a real value, in `.env.example`. Run
@@ -59,7 +66,9 @@ parametrized fixtures (`environment` and `invalid_environment` are the model).
   `with pytest.raises(ValueError, match="..."):` around `with TestClient(app): pass`.
 - **Read at import:** the value is fixed before any test runs, so patch the module attribute
   (`monkeypatch.setattr("app.metrics.auth.METRICS_TOKEN", ...)`), and add an autouse fixture in
-  `tests/conftest.py` that pins it for every other test, as `_metrics_token_unset` does. Otherwise a
+  `tests/conftest.py` that pins it for every other test, as `_metrics_token_unset` does (and
+  `_fresh_limits` for the rate limiters and `TRUSTED_PROXIES`). Test the parser on its own, and that a
+  bad value stops the import, as `tests/unit/test_ratelimit.py` does. Otherwise a
   value in a developer's `.env` (which `load_dotenv()` loads) or shell breaks unrelated tests.
 - **A flag:** build the parser and parse arguments, as the `PORT` tests in
   `tests/unit/test_app_unit.py` do.
@@ -81,7 +90,9 @@ parametrized fixtures (`environment` and `invalid_environment` are the model).
 Agents never change Render. In the pull request description, list for each service the exact value
 to set:
 
-- pesuauth-dev (staging): **before the merge**, because a merge to `dev` deploys staging at once;
+- pesuauth-dev (staging): **before the merge**, because a merge to `dev` deploys staging at once. A
+  variable the code requires in staging is needed even earlier, before the pull request's preview
+  builds: previews start with pesuauth-dev's variables and report `staging`;
 - pesuauth (production): before the next release.
 
 A secret's value never goes in the PR; say only that it must be set.

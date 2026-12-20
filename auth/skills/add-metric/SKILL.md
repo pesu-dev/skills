@@ -16,7 +16,7 @@ Read `.agents/pesudev-skills/auth/docs/metrics.md` (layers, rules, invariants) f
 - **Name.** `pesu_auth_<noun>_total` for counters, `pesu_auth_<noun>_seconds` for durations.
 - **Labels.** Only from a closed set the code controls. Write the full set of possible values down.
   If any value can come from a caller or from upstream text, clamp it to a known set with an
-  `other` bucket first.
+  `other` bucket first. Never a username or a client's IP address.
 - **Layer.** Middleware (every request), exception handler (error class), route or lifespan
   (`app/app.py`), or upstream client (`app/pesu.py`). Pick exactly one.
 
@@ -38,9 +38,13 @@ of HELP/TYPE).
 
 `metrics.increment(FOO_TOTAL, outcome="success")` in `app/app.py` (module singleton `metrics`), or
 `self._metrics.increment(...)` in `app/pesu.py`. For a summary, `observe(FAMILY, seconds, **labels)`
-with a `time.perf_counter()` duration. Labels must exactly match the declared names or the collector
-raises `ValueError`. Recording inside a `finally` is how the code guarantees exactly-once on every
-exit path; do the same when the path can raise or be cancelled.
+with a `time.perf_counter()` duration. For a gauge, `set(FAMILY, value, **labels)` to its current
+value: `upstream_circuit_state` is set by `PESUAcademy._record_circuit_state`, the breaker's
+`on_change` callback, which looks `self._metrics` up when it runs so a test that swaps the collector
+sees the gauge move. An unlabelled gauge is seeded at 0 like any unlabelled family. Labels must
+exactly match the declared names or the collector raises `ValueError`. Recording inside a `finally`
+is how the code guarantees exactly-once on every exit path; do the same when the path can raise or
+be cancelled.
 
 ## 4. JSON view: `app/models/metrics.py`
 

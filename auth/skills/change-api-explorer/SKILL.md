@@ -27,6 +27,7 @@ Search by name; line numbers move.
 | Page state and helpers               | `state`, `$` (`getElementById`), `esc` (HTML escaping), `toast`                                     |
 | Reading the schema                   | `resolveSchema`, `schemaType`, `exampleForSchema`, `requestExample`                                 |
 | Drawing an operation                 | `selectEndpoint`, `renderFields`, `renderBody`, `renderQuery`, `renderResponses`, `renderMarkdown`  |
+| Response labels                      | `statusNames` in `renderResponses`: a status without a name there shows only as "Response"          |
 | The request                          | `buildRequest`, `currentCurl`, and `$("requestForm").onsubmit`, which sends it and shows the result |
 | Loading                              | `load()` (the spec, then the sidebar) and `loadEnvironment()` (the badge), both called at the end   |
 

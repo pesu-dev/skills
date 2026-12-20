@@ -6,15 +6,16 @@ security relevant.
 
 ## What is sensitive
 
-| Data                                                                                        | Where it appears                                      | Rule                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Passwords                                                                                   | request body, the login request                       | Never logged, stored, echoed, or put in an exception message, a `detail` or a metric                                                                                                                             |
-| PESU's access token                                                                         | login response, the profile request's `Authorization` | Never logged or returned. `LoginResponse.access_token` has `repr=False`; never log the parsed login or the request headers                                                                                       |
-| Usernames (SRN/PRN/email/phone)                                                             | logs (`user=...`), exception `detail`                 | Logged at INFO by design; do not add new places beyond logs                                                                                                                                                      |
-| Profile data (name, email, mobile, gender, date of birth, ...)                              | response, logs                                        | Logged at INFO by design, so a login can be traced to what PESU returned: the profile (`app/pesu.py`) and the auth result (`app/app.py`). Every field is treated alike. Not a defect; do not remove or redact it |
-| The rest of PESU's responses (photo, blood group, addresses, parents' details, marks, CGPA) | upstream responses only                               | Never kept: `app/models/upstream.py` declares only the fields the service returns, so the rest is dropped while parsing. Never add a field the API does not return                                               |
-| `METRICS_TOKEN`                                                                             | environment                                           | Never logged; compared with `secrets.compare_digest` on bytes                                                                                                                                                    |
-| `TEST_*` credentials and profile values                                                     | `.env`, CI secrets                                    | Never printed, committed, pasted into PRs, issues or logs, and never given to Copilot's cloud agent (the repo's `copilot` environment or `copilot-setup-steps.yml`)                                              |
+| Data                                                                                        | Where it appears                                                          | Rule                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passwords                                                                                   | request body, the login request                                           | Never logged, stored, echoed, or put in an exception message, a `detail` or a metric                                                                                                                                                   |
+| PESU's access token                                                                         | login response, the profile request's `Authorization`                     | Never logged or returned. `LoginResponse.access_token` has `repr=False`; never log the parsed login or the request headers                                                                                                             |
+| Usernames (SRN/PRN/email/phone)                                                             | logs (`user=...`), exception `detail`                                     | Logged at INFO by design; do not add new places beyond logs                                                                                                                                                                            |
+| Profile data (name, email, mobile, gender, date of birth, ...)                              | response, logs                                                            | Logged at INFO by design, so a login can be traced to what PESU returned: the profile (`app/pesu.py`) and the auth result (`app/app.py`). Every field is treated alike. Not a defect; do not remove or redact it                       |
+| The rest of PESU's responses (photo, blood group, addresses, parents' details, marks, CGPA) | upstream responses only                                                   | Never kept: `app/models/upstream.py` declares only the fields the service returns, so the rest is dropped while parsing. Never add a field the API does not return                                                                     |
+| Client IP addresses, and the usernames of failed logins                                     | `X-Forwarded-For` and the peer address; the rate limiters' keys in memory | Personal data. Used only as rate-limit keys (`app/ratelimit.py`): held in memory for the limit's window, at most 10,000 of each, lost on restart. An IP address is never logged, returned, put in a `detail` or used as a metric label |
+| `METRICS_TOKEN`                                                                             | environment                                                               | Never logged; compared with `secrets.compare_digest` on bytes                                                                                                                                                                          |
+| `TEST_*` credentials and profile values                                                     | `.env`, CI secrets                                                        | Never printed, committed, pasted into PRs, issues or logs, and never given to Copilot's cloud agent (the repo's `copilot` environment or `copilot-setup-steps.yml`)                                                                    |
 
 ## Threats and the controls that address them
 
@@ -55,7 +56,36 @@ security relevant.
   anything that lets a non-JSON body reach the route, is a maintainer decision;
   `test_integration_authenticate_sends_no_cors_headers` fails if `/authenticate` sends
   `Access-Control-*` headers on the preflight or on a successful sign-in.
-- **Resource exhaustion.** Upstream timeout is 10s; clients are always closed.
+- **Password guessing through pesu-auth.** Anyone could otherwise try passwords against any
+  student's account as fast as PESU answers, and PESU could block the one address all of pesu-auth's
+  logins come from (pesu-dev/auth#190). `/authenticate` allows 20 requests a minute per client
+  address and 5 failed logins (`401`s) per username in 15 minutes, both checked before PESU is
+  called. Over the username's limit even the right password gets a `429`, so guessing stops rather
+  than slows. Logins still in progress count, so a burst of concurrent guesses cannot get past, and
+  usernames are compared after `casefold()`, so changing the case buys nothing. An account's SRN,
+  PRN, email and phone number are different usernames, though, each with its own 5 (the README says
+  so), and the per-address limit is only per address: a caller with many addresses (an IPv6 /48
+  holds 65,536 /64s) gets 20 a minute from each. The per-username limit is what bounds the guesses
+  at one account. Accepted trade-off: anyone who knows a username can keep it out of pesu-auth with
+  5 failed logins every 15 minutes; the README tells callers that the right password is turned away
+  too.
+- **Forged client addresses.** The client is the entry of `X-Forwarded-For` that
+  `PESU_AUTH_TRUSTED_PROXIES` places from the right (`3` on Render), so entries a client adds on the
+  left cannot buy it a fresh limit; `True-Client-IP` and `CF-Connecting-IP` are never trusted. A
+  request whose address cannot be read shares the peer's limit. Staging and production refuse to
+  start without the setting, so they never key every request by the proxy's address. The
+  `change-rate-limits` skill has the evidence and how to measure it again.
+- **Rate-limiter memory.** Each limiter remembers at most 10,000 keys, forgetting the one quiet
+  longest, and drops the keys whose window has passed as it records new hits. So a flood of
+  distinct usernames could make a limiter forget a target's failures, but each one costs the
+  attacker a real PESU `401` within their own per-address limit.
+- **The circuit breaker as a lever.** If some input made PESU answer `5xx`, a caller could keep the
+  circuit open and every login would get a `503` for 30 seconds at a time. Only transport failures
+  and `5xx` responses count (never a `401`, never our own exceptions), and the per-address limit
+  bounds how often one caller can try.
+- **Resource exhaustion.** Upstream timeout is 10s; clients are always closed. At most 20 logins talk
+  to PESU at once (the bulkhead); after 5 failed calls in a row the breaker stops calling it for 30
+  seconds.
 - **Container.** The image runs as the unprivileged UID 10001 with root-owned, read-only application
   files; CI checks the UID.
 - **Supply chain.** Dependencies are pinned in `uv.lock`, and the Docker build and CI install with
@@ -82,7 +112,11 @@ security relevant.
 - No new log line, exception message, `detail`, metric label or response field contains a password,
   a token or personal data the service does not already log.
 - No new field read from PESU that the API does not return.
-- No new unbounded label, unbounded cache, or unbounded loop against upstream.
+- No new unbounded label, unbounded cache, or unbounded loop against upstream; any per-key state, like
+  the rate limiters', is capped and expires.
+- No IP address in a log line, `detail`, metric label or response, and the client's address comes
+  only from `client_ip`.
+- No new path to PESU Academy that skips the rate limits, the circuit breaker or the bulkhead.
 - New inputs are validated by a strict pydantic model; unknown keys rejected.
 - New endpoints: is it safe to leave unauthenticated? `/health` must stay open; anything exposing
   operational data should follow the `METRICS_TOKEN` pattern.

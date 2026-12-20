@@ -8,6 +8,10 @@ The requests are in `app/pesu.py`; the response shapes are pydantic models in
 
 ## The flow
 
+Before either call, the request has passed the route's rate limits, the circuit breaker and a slot
+in the bulkhead (`.agents/pesudev-skills/auth/docs/architecture.md`, "The upstream client"); a
+request any of them turns away sends PESU nothing.
+
 At most two calls per `/authenticate` request, both multipart `POST`s (`files=_multipart(form)`, not
 `data=`) carrying `X-Client-Type: MOBILE`:
 
@@ -25,6 +29,23 @@ for its two calls only and closed before it returns. Redirects are not followed 
 these endpoints answer directly, so a redirect means something in front of them changed, and it
 surfaces as a 502. Nothing is cached or prepared between logins, and the app makes no upstream call
 at startup, so it starts without network access to PESU Academy.
+
+A login takes about 2.5 seconds and the profile call about 0.9 more (the 5.0.0 benchmarks; six
+logins timed on 2026-12-19 took 2.3 and 0.6). The 10-second timeout and the bulkhead's 5-second
+wait for a slot are set against those numbers.
+
+## When PESU Academy is failing
+
+`_upstream_call` reports each call's outcome to the circuit breaker (`app/resilience.py`). No
+response (a timeout or a connection failure) or a `5xx` is a failure; any other response, a `401`
+and PESU's error envelope in an HTTP 200 included, is PESU answering. After 5 failures in a row the
+circuit opens: for 30 seconds every login gets a `503` (`UpstreamUnavailableError`) at once and
+nothing is sent to PESU, then one login is let through as a trial, whose outcome closes the circuit
+or opens it for another 30 seconds. Nothing probes PESU in the background. The login and the profile
+call share one count, and every successful login resets it, so while only the profile call fails the
+circuit seldom opens: each login with a profile waits out the timeout and gets a 502. It opens only
+when five profile calls fail with no successful login between them, as when several logins with a
+profile run at once, and then it turns away logins without a profile too (pesu-dev/auth#273).
 
 ## Reading the profile
 
@@ -74,14 +95,20 @@ Signals, in the order they usually appear:
 - `UpstreamError` or `ProfileFetchError` rising in `errors_total{type}` (502s), with
   `upstream_responses_total{status}` showing what PESU answered.
 - `upstream_requests_total{outcome="error"}` rising: PESU is down, slow or blocking us; nothing in
-  our code changed.
+  our code changed. Once 5 calls fail in a row, `upstream_circuit_state` reads `2` and
+  `UpstreamUnavailableError` appears in `errors_total{type}`; the gauge stays at `2` after the
+  cool-down until the next request becomes the trial.
 - Every login failing with 401 while the credentials are right: the login form or URL changed.
 - The live tests failing on a field comparison: they compare every field with the account's `TEST_*`
   value, so a mismatch after a PESU app release usually means their API changed.
 
 ## Investigating safely
 
-Use only the `.env` test account, a handful of requests, and no loops. Save captured responses
+Use only the `.env` test account, a handful of requests, and no loops. Never send the test account
+a wrong password: through pesu-auth, five failed logins lock a username out of that instance for
+up to 15 minutes, so try a failing login with a made-up username. pesu-auth also turns away more than 20
+`/authenticate` requests a minute from one address, locally included unless the limits are turned
+off (`PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0`). Save captured responses
 **outside the repository**, redacted (names, IDs, emails, phone numbers, dates of birth, and the
 access token). Never commit a real response or paste one into a PR; build test payloads from the
 shapes in `tests/unit/conftest.py` with invented values. See the `update-scraper` skill.

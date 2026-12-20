@@ -10,7 +10,8 @@ step with the code: read that first, then the section here for the code you are 
 A stateless FastAPI service that checks PESU credentials by signing in to PESU Academy, through the
 API its mobile app uses, on the caller's behalf, and optionally returns the student's profile. It
 stores nothing. PESU Academy is its **only** dependency: no database, cache server or queue. Every
-counter lives in process memory.
+counter, the rate limits' counts and the circuit breaker's state live in process memory, and a
+restart loses them.
 
 Deployed on Render (free tier, Singapore) as a single uvicorn worker: production at
 `https://pesuauth.onrender.com`, staging at `https://pesuauth-dev.onrender.com`.
@@ -21,6 +22,8 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `app/app.py`                            | The FastAPI app: lifespan, OpenAPI override, middleware, exception handlers, all routes, `main()` CLI                 |
 | `app/pesu.py`                           | `PESUAcademy`: the login and profile calls, building the profile, the client lifecycle, `_upstream_call`              |
+| `app/resilience.py`                     | `CircuitBreaker` and `Bulkhead` between the logins and PESU Academy, and their constants                              |
+| `app/ratelimit.py`                      | The `/authenticate` rate limits, `client_ip`, `require_trusted_proxies` and the five rate-limit settings              |
 | `app/models/request.py`                 | `RequestModel`, the `/authenticate` body                                                                              |
 | `app/models/response.py`                | `ResponseModel`, the `/authenticate` body (also the documented error body)                                            |
 | `app/models/profile.py`                 | `ProfileField` (the field names a caller can request) and `ProfileModel`                                              |
@@ -31,6 +34,7 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | `app/exceptions/authentication.py`      | `AuthenticationError` 401, `UpstreamError` 502, `ProfileFetchError` 502, `ProfileParseError` 422                      |
 | `app/exceptions/request.py`             | `RequestBodyParseError` 400, `RouteNotFoundError` 404, `MethodNotAllowedError` 405                                    |
 | `app/exceptions/metrics.py`             | `MetricsAuthorizationError` 401 with `WWW-Authenticate: Bearer`                                                       |
+| `app/exceptions/limits.py`              | `RateLimitError` 429, `UpstreamUnavailableError` 503, `ServerBusyError` 503, each with `Retry-After`                  |
 | `app/metrics/`                          | `collector.py` (`MetricFamily`, `FAMILIES`, `MetricsCollector`), `middleware.py`, `prometheus.py`, `auth.py`          |
 | `app/docs/*.py`                         | `ApiDocs` request and response examples per route, fed to the route decorators                                        |
 | `app/templates/playground.html`         | The API Explorer at `/`: one self-contained file, no build step                                                       |
@@ -43,13 +47,18 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 
 ## Module singletons and patch points
 
-`app/app.py` creates `metrics = MetricsCollector()` and `pesu_academy = PESUAcademy(metrics)`.
-Nothing else creates them; importing `app.metrics` has no side effects. Tests swap them with
+`app/app.py` creates `metrics = MetricsCollector()`, `pesu_academy = PESUAcademy(metrics)` (which
+holds the circuit breaker and the bulkhead as `_breaker` and `_bulkhead`), and the two rate limiters,
+`ip_rate_limiter` and `username_failure_limiter`. Nothing else creates them; importing `app.metrics`
+has no side effects. Tests swap them with
 `monkeypatch.setattr("app.app.metrics", ...)` and `patch("app.app.pesu_academy....")`, which works
 because the middleware, handlers and routes look them up on the module at call time. Keep it that
 way: never capture the singletons in a closure or default argument. The same goes for
-`app.metrics.auth.METRICS_TOKEN`, which `require_metrics_token` reads at call time, and for
-`app.pesu.httpx2.AsyncClient`, which the `wire` and `upstream` test fixtures replace.
+`app.metrics.auth.METRICS_TOKEN`, which `require_metrics_token` reads at call time, for
+`app.ratelimit.TRUSTED_PROXIES`, which `client_ip` reads at call time, and for
+`app.pesu.httpx2.AsyncClient`, which the `wire` and `upstream` test fixtures replace. The autouse
+`_fresh_limits` fixture (`tests/conftest.py`) gives every test limiters that are turned off and a
+new breaker and bulkhead, since all four would otherwise carry state from one test to the next.
 
 ## The upstream client
 
@@ -64,8 +73,18 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   abandon it, and `_aclose_client` logs and counts a failing close
   (`http_clients_total{event="close_failed"}`) instead of letting it replace the original error.
   `created - closed` in `http_clients_total` is **0** at rest.
-- **Every call is measured.** Each request to PESU Academy runs inside
-  `_upstream_call(self._metrics, "<operation>")`, with the response appended to the yielded sink. It
+- **Nothing reaches PESU Academy without passing the limits, the breaker and a slot.** The route
+  checks the [rate limits](#rate-limits-the-circuit-breaker-and-the-bulkhead) first. Then
+  `PESUAcademy.authenticate` enters `self._breaker.admit(username)` (an open circuit answers a 503 at
+  once), takes a slot with `self._bulkhead.permit(username)` (a 503 if none frees up within 5
+  seconds), and calls the check `admit` yielded once more, because the circuit can open while a
+  login waits for its slot. The slot is held until the client is closed, so it caps open
+  connections, not just logins.
+- **Every call is measured, and reported to the breaker.** Each request to PESU Academy runs inside
+  `_upstream_call(self._metrics, "<operation>", self._breaker)`, with the response appended to the
+  yielded sink. It is the only place that tells the breaker how a call went: no response
+  (`httpx2.HTTPError`) or a `5xx` is a failure; any other response, a `401` and PESU's error envelope
+  in an HTTP 200 included, is a success; cancellation and our own exceptions record nothing. It
   records `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
   `upstream_latency_seconds{operation}` and, when a response exists,
   `upstream_responses_total{operation,status}`. The operations are `login` and `profile_fetch`; a new
@@ -92,7 +111,8 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   `RouteNotFoundError`, 405 `MethodNotAllowedError` (with an `Allow` header built from every route
   matching the path), 400 `RequestBodyParseError` (a body FastAPI cannot read at all). So every error
   has the standard body and is counted under its own class.
-- `headers` on the exception go straight to the response (the metrics 401 and the 405 use it).
+- `headers` on the exception go straight to the response (the metrics 401, the 405, and the
+  `Retry-After` of the 429 and the two 503s use it).
 - Each handler increments `errors_total{type=<exception class>}` exactly once. The middleware counts
   the status separately, so one failed request produces one error sample and one status sample.
 
@@ -120,20 +140,49 @@ The schema is cached on `app.openapi_schema`. Tests reset it with `app.openapi_s
 
 - CLI flags: `--host` (default `0.0.0.0`), `--port` (default from `PORT`, else 5000), `--debug`
   (DEBUG logging and uvicorn reload).
-- The app reads three environment variables: `PORT` (through the `--port` default);
-  `METRICS_TOKEN`, **once at import** (`app/metrics/auth.py`), where unset or blank means `/metrics`
-  is open; and `PESU_AUTH_ENVIRONMENT`, **once in the lifespan**, stored on `app.state.environment`
-  and reported by `/health`. It must be `development` (the default when unset), `staging` or
-  `production`; any other value raises `ValueError`, so the app fails to start. Render sets
-  `staging` on pesuauth-dev and `production` on pesuauth. `tests/unit/test_docs.py` fails if
-  `docs/development.md` misses one.
+
+- The app reads eight environment variables:
+
+  - `PORT`, through the `--port` default.
+  - `METRICS_TOKEN`, **once at import** (`app/metrics/auth.py`), where unset or blank means
+    `/metrics` is open.
+  - `PESU_AUTH_ENVIRONMENT`, **once in the lifespan**, stored on `app.state.environment` and reported
+    by `/health`. It must be `development` (the default when unset), `staging` or `production`; any
+    other value raises `ValueError`, so uvicorn exits with code 3. Render sets `staging` on
+    pesuauth-dev and `production` on pesuauth.
+  - The rate-limit settings, **once at import** (`app/ratelimit.py`), because the limiters in
+    `app/app.py` are built from them: `PESU_AUTH_IP_RATE_LIMIT` (default 20),
+    `PESU_AUTH_IP_RATE_WINDOW_SECONDS` (60), `PESU_AUTH_USERNAME_FAILURE_LIMIT` (5),
+    `PESU_AUTH_USERNAME_FAILURE_WINDOW_SECONDS` (900) and `PESU_AUTH_TRUSTED_PROXIES` (unset). Each
+    must be a whole number, a window at least 1 and the rest at least 0 (a limit of `0` turns it off).
+    Anything else, blank included, raises `ValueError` at import: the app exits with code 1, and every
+    test errors at collection. `PESU_AUTH_TRUSTED_PROXIES` unset is refused in `staging` and
+    `production` by `require_trusted_proxies` in the lifespan (exit code 3), so both Render services
+    need it: `3` for Render's proxy chain (the `change-rate-limits` skill has the evidence).
+
+  `tests/unit/test_docs.py` fails if `docs/development.md` misses one.
+
 - `.env` is read by the test suite and the benchmark scripts only, never by the app.
+
 - The Docker image (`Dockerfile`) is `python:3.14-slim-trixie`, installs from the lock with
   `uv sync --locked --no-dev`, copies only the virtualenv and `app/` into the runtime stage, runs as
   UID 10001, and starts `python -m app.app`.
 
 ## Scaling limits to keep in mind
 
-`MetricsCollector` is deliberately unsynchronised: correct on one event loop, wrong under
-`uvicorn --workers > 1` (per-process counters) or on a free-threaded build. Anything that introduces
-multiple workers or threads must revisit it.
+`MetricsCollector`, the rate limiters, the circuit breaker and the bulkhead are deliberately
+unsynchronised: correct on one event loop, because none of them awaits between reading and writing
+its state, and wrong on a free-threaded build. Under `uvicorn --workers > 1` each process would keep
+its own counters, its own breaker and its own limits, so every limit would be as many times looser
+as there are workers. Anything that introduces multiple workers or threads must revisit all of them.
+
+## Rate limits, the circuit breaker and the bulkhead
+
+What they do, their defaults and how the client's address is found are in the repository's
+`docs/architecture.md` ("How a request is handled", "Calls to PESU Academy", "Rate limits",
+"Finding the client's address"); the README's "Rate limits" section is what callers are told. The
+order of checks for a `/authenticate` request is: validation (400), the client's limit, the
+username's failed logins (both 429), the circuit breaker (503), a bulkhead slot (503), the breaker
+again, then PESU Academy. None of them calls PESU, and none of them holds any user data except the
+limiters' keys (client addresses and casefolded usernames). Change the limits with the
+`change-rate-limits` skill and the breaker or bulkhead with `change-upstream-client`.
