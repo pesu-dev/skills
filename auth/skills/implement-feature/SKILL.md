@@ -46,19 +46,21 @@ expected reason.
 
 Load the area skill(s) from the plan:
 
-| Change                                         | Skill                    |
-| ---------------------------------------------- | ------------------------ |
-| new route                                      | `add-endpoint`           |
-| the API Explorer page at `/`                   | `change-api-explorer`    |
-| request/response/profile fields or validation  | `change-api-models`      |
-| PESU's API, login, profile fields              | `update-scraper`         |
-| new metric                                     | `add-metric`             |
-| new failure mode                               | `add-error-type`         |
-| environment variable or command-line flag      | `add-configuration`      |
-| HTTP client, lifecycle, timeouts, cancellation | `change-upstream-client` |
-| packages or tool versions                      | `update-dependencies`    |
-| restructure only                               | `refactor`               |
-| bug                                            | `fix-bug`                |
+| Change                                          | Skill                    |
+| ----------------------------------------------- | ------------------------ |
+| new route                                       | `add-endpoint`           |
+| the API Explorer page at `/`                    | `change-api-explorer`    |
+| request/response/profile fields or validation   | `change-api-models`      |
+| PESU's API, login, profile fields               | `update-scraper`         |
+| new metric                                      | `add-metric`             |
+| new failure mode                                | `add-error-type`         |
+| environment variable or command-line flag       | `add-configuration`      |
+| HTTP client, lifecycle, timeouts, cancellation  | `change-upstream-client` |
+| the circuit breaker or the bulkhead             | `change-upstream-client` |
+| the rate limits or finding the client's address | `change-rate-limits`     |
+| packages or tool versions                       | `update-dependencies`    |
+| restructure only                                | `refactor`               |
+| bug                                             | `fix-bug`                |
 
 Work step by step, narrowest test first. Commit logical steps as you go (`open-pull-request` has
 the commit format).

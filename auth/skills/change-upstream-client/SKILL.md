@@ -1,6 +1,6 @@
 ---
 name: change-upstream-client
-description: Safely change how pesu-auth talks to PESU Academy in app/pesu.py - HTTP client creation and closing, timeouts, redirects, cancellation, error mapping and the measurement of each call - without reintroducing connection leaks, shared state between users or lost exceptions. Use for any change to the client lifecycle, concurrency or upstream request handling.
+description: Safely change how pesu-auth talks to PESU Academy in app/pesu.py and app/resilience.py - HTTP client creation and closing, timeouts, redirects, cancellation, error mapping, the measurement of each call, the circuit breaker and the bulkhead - without reintroducing connection leaks, shared state between users, lost exceptions or calls to a PESU that is known to be down. Use for any change to the client lifecycle, concurrency, the breaker or bulkhead, or upstream request handling.
 ---
 
 # Changing the upstream client
@@ -21,15 +21,41 @@ upstream client" in `.agents/pesudev-skills/auth/docs/architecture.md`, the flow
    task, strong-referenced in `_CLOSE_TASKS`, so it completes even when the request is cancelled.
 1. **Cleanup failures never replace the original error.** `_aclose_client` logs and counts a failing
    close (`http_clients_total{event="close_failed"}`); a 401 must stay a 401.
-1. **Every upstream request is inside `_upstream_call`** with an operation label, and the response
-   is appended to the sink, so each call is counted and timed exactly once and its status recorded.
-   Cancellation is `cancelled`, never `error`.
+1. **Every upstream request is inside `_upstream_call`** with an operation label and the breaker
+   (`_upstream_call(self._metrics, "login", self._breaker)`), and the response is appended to the
+   sink, so each call is counted and timed exactly once and its status recorded. Cancellation is
+   `cancelled`, never `error`.
+1. **`_upstream_call` alone tells the circuit breaker how a call went.** No response
+   (`httpx2.HTTPError`) or a status of 500 or more is a failure; any other response, a 401, a
+   redirect and PESU's error envelope in an HTTP 200 included, is a success; cancellation and any
+   other exception (our own code) record nothing, so no input can trip the breaker through a bug of
+   ours.
+1. **Every login passes the breaker, then the bulkhead, then the breaker again.**
+   `authenticate` enters `with self._breaker.admit(username) as check_circuit:`, then
+   `async with self._bulkhead.permit(username):`, then calls `check_circuit()` before
+   `_authenticate`. The breaker comes first so that an open circuit answers at once instead of after
+   waiting for a slot; the check is repeated because when PESU goes down, the logins holding every
+   slot fail together and open the circuit while others wait. The slot is held until the client is
+   closed, so it caps open connections. A rejected login creates no client.
+1. **A trial with no outcome leaves the circuit half-open.** `admit`'s `finally` clears the trial
+   flag however the trial ended, so a cancelled trial or one the bulkhead turned away cannot keep
+   every later request out. A failure reported while the circuit is open (a call that started
+   before it opened) does not extend the cool-down.
+1. **The breaker and the bulkhead are the only state shared between logins**, and they hold no user
+   data. They are unsynchronised: every read and write of their state happens with no await in
+   between. Never add an await inside `admit` or `record`.
 1. **Transport failures map to the step's error.** `httpx2.HTTPError` (timeouts, connection
    failures) is an `UpstreamError` during the login and a `ProfileFetchError` during the profile,
    raised `from e`.
 1. **Timeout and redirects.** `UPSTREAM_TIMEOUT_SECONDS` (10) bounds how long a caller waits on
    PESU; redirects are not followed. Changing either changes user-visible behaviour and needs a reason
    in the PR.
+1. **The resilience constants** in `app/resilience.py` are user-visible too: `FAILURE_THRESHOLD` (5
+   failures in a row), `COOL_DOWN_SECONDS` (30), `MAX_CONCURRENT_LOGINS` (20),
+   `PERMIT_WAIT_SECONDS` (5, longer than a typical login of about 2.5 seconds plus 0.9 for the
+   profile) and `BUSY_RETRY_AFTER_SECONDS` (5). Changing one means changing the numbers in the
+   repository's `docs/architecture.md`, `docs/testing.md` (benchmarks) and the README's "Rate
+   limits".
 1. **No upstream call outside a request**, so the app and `TestClient(app)` start without network
    access.
 1. **Parse failures stay private.** Never log or chain a pydantic `ValidationError` from a PESU
@@ -50,6 +76,12 @@ For every path you touch, write a test that fails if the invariant breaks. Exist
   `test_a_timeout_is_an_upstream_error`, `test_the_login_request_on_the_wire`: through the `wire`
   fixture, so the real client builds and sends each request.
 - `tests/unit/test_metrics_instrumentation.py`: the upstream and client metrics path by path.
+- `test_the_breaker_counts_only_missing_responses_and_5xx_as_failures`,
+  `test_an_ending_that_says_nothing_about_pesu_is_not_reported`,
+  `test_an_open_circuit_sends_nothing_and_opens_no_client`, `test_the_bulkhead_caps_concurrent_logins`
+  and `test_logins_waiting_for_a_slot_are_turned_away_once_the_circuit_opens`: the breaker and the
+  bulkhead through `PESUAcademy`.
+- `tests/unit/test_resilience.py`: the breaker and the bulkhead on their own, on the `clock` fixture.
 
 Technique: the `upstream` fixture (patches `post`) or the `wire` fixture (a real client on a mock
 transport), `make_response` for real `httpx2.Response`s, `asyncio.Event`s to hold a coroutine at a
@@ -65,7 +97,7 @@ uv run python -m app.app                             # then, in another shell:
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A3 httpClients
 ```
 
-After some logins and at rest, `created - closed` must be **0**. Stop the server with Ctrl+C and
+After some logins and at rest, `created - closed` must be **0**, and `upstreamCircuitState` **0**. Stop the server with Ctrl+C and
 check the log shows a clean shutdown with no "Task was destroyed" or "Unclosed client" warnings. For
 load behaviour, run the `benchmark` skill with `--parallel` against the local server (small request
 counts: it logs in to PESU for real) and check the client counts again.

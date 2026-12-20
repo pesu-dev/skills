@@ -15,17 +15,18 @@ gh pr list --repo pesu-dev/auth --search "<keywords>" --state all      # already
 
 ## 2. Classify
 
-| Type                       | Signals                                                                                          | Next skill                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Bug                        | wrong status/body, 500, crash, leak                                                              | `fix-bug`                                               |
-| Upstream change            | 422s, unexpected 502s, sudden 401s for valid users, nulls where values were, parse-error metrics | `update-scraper` (via `diagnose-production` if in prod) |
-| Feature: new route         | "add an endpoint"                                                                                | `add-endpoint`                                          |
-| Feature: fields/validation | new request option, new response/profile field                                                   | `change-api-models`, `update-scraper`                   |
-| Observability              | "we can't see X"                                                                                 | `add-metric`                                            |
-| Dependencies/tooling       | upgrade, Python version, pre-commit                                                              | `update-dependencies`                                   |
-| CI                         | a workflow fails or needs changing                                                               | `fix-ci`                                                |
-| Docs                       | README/Swagger wrong or missing                                                                  | `update-docs`                                           |
-| Refactor                   | no behaviour change intended                                                                     | `refactor`                                              |
+| Type                       | Signals                                                                                          | Next skill                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Bug                        | wrong status/body, 500, crash, leak                                                              | `fix-bug`                                                                                 |
+| Upstream change            | 422s, unexpected 502s, sudden 401s for valid users, nulls where values were, parse-error metrics | `update-scraper` (via `diagnose-production` if in prod)                                   |
+| Turned away                | 429s or 503s with `Retry-After`; "the API says too many requests"                                | `diagnose-production`; a limit change is `change-rate-limits` and a maintainer's decision |
+| Feature: new route         | "add an endpoint"                                                                                | `add-endpoint`                                                                            |
+| Feature: fields/validation | new request option, new response/profile field                                                   | `change-api-models`, `update-scraper`                                                     |
+| Observability              | "we can't see X"                                                                                 | `add-metric`                                                                              |
+| Dependencies/tooling       | upgrade, Python version, pre-commit                                                              | `update-dependencies`                                                                     |
+| CI                         | a workflow fails or needs changing                                                               | `fix-ci`                                                                                  |
+| Docs                       | README/Swagger wrong or missing                                                                  | `update-docs`                                                                             |
+| Refactor                   | no behaviour change intended                                                                     | `refactor`                                                                                |
 
 Decide if it is **breaking** (`.agents/pesudev-skills/auth/docs/api-contract.md`). If it is and the request did not say so,
 escalate before planning.

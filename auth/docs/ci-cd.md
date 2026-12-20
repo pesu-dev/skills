@@ -71,7 +71,9 @@ role bodies, skills or docs passes as is.
 1. PR opened or updated → CI Checks on the PR (with the live tests), and Render builds a preview of
    it at `https://pesuauth-dev-pr-<n>.onrender.com`. A preview runs the PR's unreviewed code with
    pesuauth-dev's environment variables, so its `/health` reports `staging`; it is not staging, and
-   it is removed when the PR closes.
+   it is removed when the PR closes. Because it starts as `staging`, a variable the PR's code
+   requires there (as `PESU_AUTH_TRUSTED_PROXIES` is) must be set on pesuauth-dev before the preview
+   builds, or the preview fails to start.
 1. PR merged into `dev` (through the merge queue, which runs CI Checks with the live tests again) →
    CI Checks on `dev` → Deploy to Staging (`https://pesuauth-dev.onrender.com`). Render builds the
    commit itself; staging publishes no image.
@@ -89,6 +91,10 @@ role bodies, skills or docs passes as is.
    1. **Update `main`:** `main` is fast-forwarded to the released commit.
 1. `/health` shows the deployed `version` and its `environment` (`production` or `staging`), and
    `/openapi.json` shows the version as `info.version`.
+
+The app refuses to start in `production` without `PESU_AUTH_TRUSTED_PROXIES`, so a release whose
+code needs a variable pesuauth does not have yet fails at the deploy and is rolled back: the
+maintainer sets it on pesuauth before starting Deploy to Production.
 
 A run that fails after the deploy has already put the new commit on production; a maintainer fixes
 the cause and re-runs the failed jobs. Agents perform none of this.

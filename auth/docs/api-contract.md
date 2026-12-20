@@ -12,7 +12,7 @@ two honest. A change to any of them must update the others.
 | `/`             | GET, HEAD | (not in schema) | 200 HTML: the API Explorer (`app/templates/playground.html`) |                                   | Built from `/openapi.json` in the browser, with the environment badge from `/health`; no build step |
 | `/docs`         | GET, HEAD | (not in schema) | 200 Swagger UI                                               |                                   | `docs_url="/docs"`; `/redoc` serves ReDoc                                                           |
 | `/openapi.json` | GET, HEAD | (not in schema) | 200                                                          |                                   | Generated, with the overrides described in `.agents/pesudev-skills/auth/docs/architecture.md`       |
-| `/authenticate` | POST      | Authentication  | 200 `ResponseModel`                                          | 400, 401, 422, 500, 502           | Body `RequestModel`; `Cache-Control: no-store`                                                      |
+| `/authenticate` | POST      | Authentication  | 200 `ResponseModel`                                          | 400, 401, 422, 429, 500, 502, 503 | Body `RequestModel`; `Cache-Control: no-store`; `Retry-After` on the 429 and 503s                   |
 | `/health`       | GET, HEAD | Monitoring      | 200 `HealthModel`                                            | 500                               | Must stay unauthenticated: uptime monitors and Render call it; `Cache-Control: no-store`            |
 | `/metrics`      | GET, HEAD | Monitoring      | 200 Prometheus text (default) or JSON (`?fmt=json`)          | 400 (bad `fmt`), 401 (token), 500 | Protected only when `METRICS_TOKEN` is set, for HEAD as for GET                                     |
 | `/readme`       | GET, HEAD | Documentation   | 308 to `https://github.com/pesu-dev/auth`                    | 500                               |                                                                                                     |
@@ -69,31 +69,42 @@ Every error (4xx and 5xx) is rendered by one of this API's exception handlers as
 {"status": false, "message": "<fixed, documented text>", "timestamp": "2024-07-28T22:30:10.103368+05:30"}
 ```
 
-| Code | Meaning                                                            | Produced by                                                                                                     |
-| ---- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 400  | The body or query failed validation, or the body could not be read | `validation_exception_handler` (`Could not validate request data - <loc>: <msg>; ...`), `RequestBodyParseError` |
-| 401  | Wrong credentials, or a missing or wrong metrics token             | `AuthenticationError`, `MetricsAuthorizationError` (+ `WWW-Authenticate: Bearer`)                               |
-| 404  | No route serves the path                                           | `RouteNotFoundError`, from `http_error_handler`                                                                 |
-| 405  | The path is not served for the method                              | `MethodNotAllowedError` (+ an `Allow` header naming every method the path serves)                               |
-| 422  | The profile response could not be parsed: PESU's API changed       | `ProfileParseError`                                                                                             |
-| 500  | Our bug, or a result that failed `ResponseModel` validation        | the catch-all handler, or the route's own `PESUAcademyError(status_code=500)`; generic message                  |
-| 502  | PESU Academy unreachable, timed out, declined, or answered oddly   | `UpstreamError` (the login), `ProfileFetchError` (the profile)                                                  |
+| Code | Meaning                                                                                                               | Produced by                                                                                                     |
+| ---- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 400  | The body or query failed validation, or the body could not be read                                                    | `validation_exception_handler` (`Could not validate request data - <loc>: <msg>; ...`), `RequestBodyParseError` |
+| 401  | Wrong credentials, or a missing or wrong metrics token                                                                | `AuthenticationError`, `MetricsAuthorizationError` (+ `WWW-Authenticate: Bearer`)                               |
+| 404  | No route serves the path                                                                                              | `RouteNotFoundError`, from `http_error_handler`                                                                 |
+| 405  | The path is not served for the method                                                                                 | `MethodNotAllowedError` (+ an `Allow` header naming every method the path serves)                               |
+| 422  | The profile response could not be parsed: PESU's API changed                                                          | `ProfileParseError`                                                                                             |
+| 429  | A rate limit: too many requests from the client, or too many failed logins for the username                           | `RateLimitError` (+ `Retry-After`)                                                                              |
+| 500  | Our bug, or a result that failed `ResponseModel` validation                                                           | the catch-all handler, or the route's own `PESUAcademyError(status_code=500)`; generic message                  |
+| 502  | PESU Academy unreachable, timed out, declined, or answered oddly                                                      | `UpstreamError` (the login), `ProfileFetchError` (the profile)                                                  |
+| 503  | PESU Academy was not called: the circuit breaker is open or its trial is running, or every bulkhead slot stayed taken | `UpstreamUnavailableError`, `ServerBusyError` (each + `Retry-After`)                                            |
 
 The message is part of the contract: it is the exception's fixed default. Specifics, such as the
 username or what PESU answered, go in the exception's `detail`, which only the log sees. This API
 never returns FastAPI's default 422 validation body or Starlette's `{"detail": ...}`; do not
 reintroduce either.
 
+`Retry-After` on the 429 and the 503s is a whole number of seconds, rounded up and at least 1
+(`_retry_after_header` in `app/exceptions/limits.py`), so a caller who waits that long is not turned
+away again by the same limit. It is documented on each of those responses as `RETRY_AFTER_HEADER` in
+`app/docs/authenticate.py`, and in the README's "Response headers". The 429 is the same for both
+limits, so a caller cannot tell from the response which one it reached.
+
 ## How the contract is enforced
 
 - `tests/unit/test_openapi_docs.py`: every route in the schema is documented, tagged, has a summary
   and a description (its docstring), documents a success and a 500, and has an example and a schema
   for every response; examples validate against the models they name; request examples cover the
-  username forms and field filtering; the documented 400, 401, 200, 308 and 502 examples match what
-  the running app returns; no phantom `HTTPValidationError` 422 appears and the real 422 is kept; the
-  documented full profiles have every field and show nulls.
+  username forms and field filtering; the documented 400, 401, 200, 308, 422, 429, 502 and 503
+  examples match what the running app returns; only the 429 and 503s document `Retry-After`, and it
+  matches a real response (`test_only_the_turned_away_responses_document_retry_after`,
+  `test_a_documented_retry_after_matches_a_real_response`); no phantom `HTTPValidationError` 422
+  appears and the real 422 is kept; the documented full profiles have every field and show nulls.
 - `tests/unit/test_openapi_contract.py`: Schemathesis sends generated requests, valid and invalid, to
-  the app in process and checks every response's status, content type and body against the schema.
+  the app in process and checks every response's status, content type and body against the schema;
+  `test_each_turned_away_request_is_documented` does the same for a real 429 and both 503s.
 - `tests/unit/test_docs.py` and `test_the_metrics_doc_describes_every_family`: the error table in
   `docs/architecture.md`, the configuration table in `docs/development.md` and the metric rows in
   `docs/metrics.md` list everything the code has.
@@ -119,7 +130,9 @@ The project version in `pyproject.toml` is the API version, published in `/opena
   missing values null instead of absent (#241).
 
 Additive changes are compatible: a new optional request field, a new response or profile field
-(callers must tolerate unknown keys), a new route, a new metric.
+(callers must tolerate unknown keys), a new route, a new metric. A new status for a new condition
+is too: 5.14.0 added the 429 and the 503s as a minor (#272), and the README tells callers to wait
+`Retry-After` before trying again.
 
 ## Deprecation pattern
 

@@ -16,7 +16,9 @@ Error handling rules: `.agents/pesudev-skills/auth/docs/architecture.md` (Error 
 | Credentials or a token are wrong or missing                        | 401 (+ `WWW-Authenticate` for token auth)                       |
 | Caller may not do this                                             | 403                                                             |
 | PESU Academy's profile response cannot be parsed (its API changed) | 422 (reserved for this)                                         |
+| A rate limit of ours turned the request away                       | 429: reuse `RateLimitError`                                     |
 | PESU Academy unreachable, or answered with something unexpected    | 502                                                             |
+| We chose not to call PESU Academy now (breaker open, no free slot) | 503: `UpstreamUnavailableError`, `ServerBusyError`              |
 | Our bug                                                            | do not add a type; let it reach the 500 handler and fix the bug |
 
 Changing the status of an existing error is breaking for callers who branch on it.
@@ -44,7 +46,13 @@ class UpstreamRateLimitedError(PESUAcademyError):
   internals, no personal data. Raise with the default and put the specifics in `detail=`
   (`detail=f"PESU Academy answered 429 for user={username}."`), which the handler logs and never
   returns.
-- Pass `headers={...}` only when HTTP requires it (for example `WWW-Authenticate` on a 401).
+- This example is PESU rate-limiting pesu-auth, which is PESU failing us: a 502. It is not our own
+  `RateLimitError` (429, in `app/exceptions/limits.py`), which a caller gets for reaching one of
+  pesu-auth's limits.
+- Pass `headers={...}` only when HTTP requires it: `WWW-Authenticate` on a 401, `Retry-After` on a
+  429 or a 503. Build `Retry-After` with `_retry_after_header(seconds)` from
+  `app/exceptions/limits.py` (whole seconds, rounded up, at least 1), and take the wait as a required
+  keyword argument, as `RateLimitError(retry_after=...)` does.
 - No handler change is needed: `pesu_exception_handler` renders any subclass, logs `detail or message` (4xx at WARNING, 5xx with a traceback), and increments `errors_total{type=<class name>}`.
 
 ## 3. Raise it
@@ -61,6 +69,10 @@ error does. When it replaces a pydantic `ValidationError` from PESU's response, 
 - README: the route's "Responses" table.
 - `docs/architecture.md`: a row in the error table (`tests/unit/test_docs.py` fails without it), and
   `docs/metrics.md`: the class in the `errors_total{type}` row.
+- A header: in the response's `headers` in `app/docs/<route>.py` (`RETRY_AFTER_HEADER` in
+  `app/docs/authenticate.py` is the model), and in the README's "Response headers".
+- A status no route answered before: a name in `statusNames` in `app/templates/playground.html`, or
+  the API Explorer labels it only "Response".
 
 ## 5. Test it
 

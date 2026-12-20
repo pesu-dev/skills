@@ -19,8 +19,8 @@ so each skews the other's timings. Routes `health` and `readme` do not touch PES
 ## Baseline and comparison
 
 ```bash
-# terminal 1: the version under test
-uv run python -m app.app
+# terminal 1: the version under test, without the rate limits
+PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0 uv run python -m app.app
 
 # terminal 2
 cd scripts/benchmark
@@ -29,10 +29,18 @@ uv run --group benchmark python benchmark_requests.py --num-requests 20 --no-pro
 uv run --group benchmark python analyze_benchmark.py -f ../../benchmark/results/benchmark_requests_*_baseline.csv
 ```
 
+Turn the rate limits off for a local benchmark, as above: with the defaults, one address may send
+only 20 `/authenticate` requests a minute, so the second run above would mostly get `429`s. The
+bulkhead stays on: at most 20 logins talk to PESU at once, so with `--max-workers` above 20 a login
+that finds every slot taken for 5 seconds gets a `503`. Never benchmark a hosted environment
+(staging or production) beyond its limits: at most 20 requests a minute and `--max-workers 5` or
+fewer.
+
 Then switch to your branch, restart the server, and repeat with `--tag change`. Compare success rate,
 mean and median latency, the tail (max) and throughput. Also read `/metrics?fmt=json` after each run:
 `upstream.<operation>.latency.averageSeconds` separates PESU's latency from ours, and
-`httpClients` created minus closed must be back to 0 at rest.
+`httpClients` created minus closed must be back to 0 at rest, and `upstreamCircuitState` must be
+`0` (a `2` means PESU failed 5 calls in a row during the run, and the numbers are not usable).
 
 Useful flags (`--help` on each script for all): `--host` (default `http://localhost:5000`),
 `--route authenticate|health|readme`, `--timeout`, `--output-dir`, `--output`, `--verbose`.

@@ -12,7 +12,7 @@ layout, the coverage rules, the live tests and the benchmarks are described in t
 | `tests/unit/conftest.py`                           | The upstream fixtures (`upstream`, `wire`, `make_response`, `multipart_fields`), the fixture payloads (`login_payload`, `profile_payload`, `full_profile`, `secrets`) and every constant the unit tests use                      |                              |
 | `tests/functional/test_authenticate_functional.py` | `PESUAcademy` against the real PESU Academy                                                                                                                                                                                      | **Live**                     |
 | `tests/integration/test_app_integration.py`        | The full app through `TestClient`, with its real lifespan                                                                                                                                                                        | **Live**                     |
-| `tests/conftest.py`                                | `load_dotenv()`, `PROFILE_VARIABLES` (one `TEST_*` variable per profile field), the live-profile checks, the autouse `_metrics_token_unset`, and the forced order unit → functional → integration                                |                              |
+| `tests/conftest.py`                                | `load_dotenv()`, `PROFILE_VARIABLES` (one `TEST_*` variable per profile field), the live-profile checks, the autouse `_metrics_token_unset` and `_fresh_limits`, and the forced order unit → functional → integration            |                              |
 
 The tests marked `@pytest.mark.secret_required` log in with the `TEST_*` account from `.env`, and
 the ones that fetch a profile compare every field with its variable. The other functional and
@@ -113,6 +113,46 @@ is order-dependent (and the forced ordering hides that locally):
 **METRICS_TOKEN.** The autouse fixture sets `app.metrics.auth.METRICS_TOKEN` to `None`. A test that
 needs protection sets it: `monkeypatch.setattr("app.metrics.auth.METRICS_TOKEN", metrics_token)`.
 
+**Rate limits, the circuit breaker and the bulkhead.** The autouse `_fresh_limits` fixture
+(`tests/conftest.py`) turns both rate limiters off, sets `app.ratelimit.TRUSTED_PROXIES` to 0, and
+gives `app.app.pesu_academy` a new breaker and bulkhead for every test. Without it, failures in one
+test would open the shared circuit for the next, repeated 401s would lock the test usernames, and
+the bulkhead's semaphore would be bound to another test's event loop. A test that needs a limit
+installs its own, and reads the client from `X-Forwarded-For` as the hosted environments do. The
+`hosted_proxies`, `forwarded_for` and `clock` fixtures are in `tests/unit/conftest.py`:
+
+```python
+@pytest.fixture
+def ip_limit(monkeypatch, hosted_proxies):
+    limiter = SlidingWindowLimiter(2, 60)
+    monkeypatch.setattr("app.app.ip_rate_limiter", limiter)
+    monkeypatch.setattr("app.ratelimit.TRUSTED_PROXIES", hosted_proxies)
+    return limiter
+
+
+def test_x(client, ip_limit, forwarded_for):
+    response = client.post(
+        "/authenticate", json={"username": "user", "password": "pass"}, headers=forwarded_for("198.51.100.20")
+    )
+    ...
+```
+
+For `PESUAcademy` itself, pass a breaker and a bulkhead, and move the fake `clock` instead of
+sleeping:
+
+```python
+@pytest.mark.asyncio
+async def test_x(collector, upstream, clock):
+    pesu = PESUAcademy(
+        collector, breaker=CircuitBreaker(1, 30.0, clock=clock), bulkhead=Bulkhead(permits=1, wait_seconds=0.01)
+    )
+    ...
+    clock.now += 30.0  # the cool-down has passed
+```
+
+Hold a login in its slot with an `asyncio.Event` in the `upstream` side effect, as
+`test_the_bulkhead_caps_concurrent_logins` does.
+
 **OpenAPI schema.** Reset the cache around generation: `app.openapi_schema = None` (see
 `tests/unit/test_openapi_docs.py`).
 
@@ -151,6 +191,9 @@ cleanup (`test_a_cancellation_during_the_close_still_closes`).
   in the tables in `docs/`, and every path a `docs/` page names must exist.
 - A live test (`secret_required`) only when behaviour depends on PESU's real responses, and never
   with assertions on personal values other than those supplied in `TEST_*` variables.
+
+A bad `PESU_AUTH_*` rate-limit value in the shell or in `.env` (which `load_dotenv()` loads) makes
+every test error at collection, because `app/ratelimit.py` reads the settings at import: unset it.
 
 ## CI
 

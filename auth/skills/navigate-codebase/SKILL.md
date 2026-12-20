@@ -18,6 +18,8 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 | Which profile fields exist?                  | `ProfileField` and `ProfileModel` in `app/models/profile.py`                                                                     |
 | What does the request accept?                | `RequestModel` in `app/models/request.py`                                                                                        |
 | Which status code does an error produce?     | The exception class in `app/exceptions/`; handlers in `app/app.py`                                                               |
+| Where are the rate limits?                   | `app/ratelimit.py`; checked in `authenticate` in `app/app.py` (`change-rate-limits`)                                             |
+| What happens when PESU is down or slow?      | `CircuitBreaker` and `Bulkhead` in `app/resilience.py`, used by `PESUAcademy.authenticate` (`change-upstream-client`)            |
 | What metrics exist?                          | `FAMILIES` in `app/metrics/collector.py`; `docs/metrics.md`                                                                      |
 | Where is a metric recorded?                  | `rg -n "<CONSTANT_NAME>" app`                                                                                                    |
 | What do Swagger and the Explorer show?       | `app/docs/<route>.py`, route decorators in `app/app.py`; the Explorer is `app/templates/playground.html` (`change-api-explorer`) |
@@ -57,6 +59,11 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
   `tests/unit/test_authenticate_flow.py`.
 - **Concurrency/lifecycle:** `.agents/pesudev-skills/auth/docs/architecture.md` (the upstream client) → `app/pesu.py` top to bottom →
   the `*closed*`, `*cancel*` and `*concurrent*` tests in `tests/unit/test_pesu.py`.
+- **Rate limits, the breaker and the bulkhead:** "Rate limits" and "Calls to PESU Academy" in the
+  repository's `docs/architecture.md` → `app/ratelimit.py` → `authenticate` in `app/app.py` →
+  `app/resilience.py` → `PESUAcademy.authenticate` → `tests/unit/test_ratelimit.py`,
+  `tests/unit/test_resilience.py`, the breaker tests in `tests/unit/test_pesu.py`, and the limit
+  tests in `tests/unit/test_authenticate_flow.py`.
 
 ## Checking your understanding
 
