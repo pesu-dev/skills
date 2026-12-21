@@ -116,9 +116,9 @@ ones that apply.
 
 - `## Step-by-step guide`, one `### Step N: <what to do>` each: first Explore (the files to read
   and what to look at in each, and how to run the app), then one step per part of the change, then
-  Write tests (a checklist, with `uv run pytest tests/unit -q`,
-  `uv run python scripts/run_tests.py` and "Coverage must stay at 100%"), then See it work (the
-  commands and what to look for), and always this last step:
+  Write tests when code changes (a checklist, with `uv run pytest tests/unit -q`,
+  `uv run python scripts/run_tests.py` and "Coverage must stay at 100%"), then See it work or Check
+  (the commands and what to look for), and always this last step:
 
   ```markdown
   ### Step N: Open your PR
