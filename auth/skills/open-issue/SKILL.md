@@ -19,6 +19,10 @@ PR that closes it.
 | Create the issue, edit an existing issue's body, add labels                                 | Only when the human asks in this session            |
 | Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers | Never. Tell the human what is left for a maintainer |
 
+An agent working autonomously (`.agents/pesudev-skills/auth/docs/autonomous-workflow.md`) does not
+create issues: it lists what it found under "Open items" in its report, and in the PR's Additional
+Notes.
+
 Write the body to a file outside the repository, never in the clone. Report a security
 vulnerability privately (`.github/SECURITY.md`), never in an issue.
 
@@ -27,7 +31,7 @@ vulnerability privately (`.github/SECURITY.md`), never in an issue.
 ```bash
 gh issue list --repo pesu-dev/auth --search "<keywords>" --state all    # already raised?
 gh pr list --repo pesu-dev/auth --search "<keywords>" --state all       # already being fixed?
-gh issue list --repo pesu-dev/auth --label "good first issue" --state all --limit 5   # recent ones to copy
+gh issue list --repo pesu-dev/auth --state all --limit 30                # recent ones to copy
 git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
 ```
 
@@ -35,8 +39,8 @@ git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
   opening another. Link a closed one from the new issue's Related section.
 - **Read two or three recent issues of the layout you will use**, and copy their wording.
 - **Facts come from `origin/dev`.** Every path, line number, function, test, setting and status
-  you cite must exist there (`git show origin/dev:<path>`, `rg`). Name the version you checked
-  against when it matters.
+  you cite must exist there (`git show origin/dev:<path>`, `git grep <pattern> origin/dev`), not
+  just in your checkout. Name the version you checked against when it matters.
 - **Nothing private.** No password, token, `TEST_*` value, IP address, or a real student's name,
   SRN, PRN or profile, not even as an example: make one up
   (`.agents/pesudev-skills/auth/docs/security.md`).
@@ -50,7 +54,7 @@ git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
 | --------- | ------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
 | Beginner  | A well-scoped change a first-time contributor can finish by following a guide   | #259, #276, #220, #227 | `good first issue`, the type, and the area if one fits |
 | Feature   | A larger change for a contributor who already knows the code base               | #184, #185, #213, #217 | the type, and the area if one fits                     |
-| Proposal  | An idea that needs a maintainer's decision before anyone implements it          | #198, #199             | `enhancement`, `question`                              |
+| Proposal  | An idea that needs a maintainer's decision before anyone implements it          | #198, #199             | `enhancement`, `question`, and the area if one fits    |
 | Follow-up | A maintainer's follow-up from a review or a release, not meant for first-timers | #273, #257             | the type, and the area if one fits                     |
 
 The forms in `.github/ISSUE_TEMPLATE/` are for people reporting a bug or asking for a feature from
@@ -101,7 +105,8 @@ ones that apply.
    in `docs/testing.md`.
 
 1. `> 💬 **Check with a maintainer before starting.**`, followed by why, when the change could be
-   breaking or is a policy choice (#184). A proposal starts with
+   breaking or is a policy choice (#184). One whose design needs approving first says
+   `> 💬 **Needs a maintainer decision before implementation.**` and why (#189). A proposal says
    `> 💬 **Proposal: needs discussion and a maintainer decision before anyone implements it.**`
 
 ## 4. The layouts
@@ -114,9 +119,9 @@ ones that apply.
 - `## What you'll build` or `## What you'll change`, when the result isn't obvious from the
   problem: an example of the result, the rules the solution must follow, and any table of values.
 
-- `## Step-by-step guide`, one `### Step N: <what to do>` each: first Explore (the files to read
-  and what to look at in each, and how to run the app), then one step per part of the change, then
-  Write tests when code changes (a checklist, with `uv run pytest tests/unit -q`,
+- `## Step-by-step guide`, one `### Step N: <what to do>` each: usually first Explore (the files to
+  read and what to look at in each, and how to run the app), then one step per part of the change,
+  then Write tests when code changes (a checklist, with `uv run pytest tests/unit -q`,
   `uv run python scripts/run_tests.py` and "Coverage must stay at 100%"), then See it work or Check
   (the commands and what to look for), and always this last step:
 
@@ -168,8 +173,12 @@ After the callouts:
 - Never log, print, store or echo a password or token, including in tests, PR descriptions and screenshots.
 ```
 
-An issue that changes a workflow also lists CI's rules in its Background, as #209 and #210 do: the
-required **Greenlight - CI checks** job, and that the PR's own checks test a workflow change.
+An issue that changes a workflow ends its Proposed change with a **House rules for workflow
+changes:** list, copied from #209 or #210 after checking each rule against `.github/workflows/` on
+`dev`: the required **Greenlight - CI checks** job, the shared workflows in pesu-dev/actions, and
+that the PR's own checks test a workflow change. Repository settings that only a maintainer can
+change go in a **Maintainer checklist:** next to it, and an acceptance criterion says the
+maintainers have ticked it (#209).
 
 ### Proposal
 
@@ -180,9 +189,10 @@ proposal has no How to contribute section: nobody is assigned until a maintainer
 ### Follow-up
 
 `## Summary` (what is wrong now, and where it came from: "raised in review on #N"),
-`## Proposed change` (or `## Proposed behavior`), `## Things to settle`, `## Docs and tests` (or
-`## Acceptance criteria`) and `## Related`. Add the ⚠️ paragraph when it needs real credentials,
-and the Feature layout's How to contribute section if a contributor may take it.
+`## Why` if the summary does not already say, `## Proposed change` (or `## Proposed behavior`),
+`## Things to settle`, `## Docs and tests` (or `## Acceptance criteria`) and `## Related`. Add the
+⚠️ paragraph when it needs real credentials, and the Feature layout's How to contribute section if
+a contributor may take it.
 
 ## 5. Labels
 
@@ -211,7 +221,10 @@ put a callout at the very top, above any older one:
 The version is `dev`'s, the one the whole issue was checked against. When only one rule changed and
 the rest was not checked again, name what changed instead of a version, as the fork correction did
 in #184 and 23 others:
-`> 🔄 **Updated** (2026-12-20) for #267: … Only the parts that depended on forks changed; the original wording is in the edit history.`
+
+```markdown
+> 🔄 **Updated** (2026-12-20) for #267: … Only the parts that depended on forks changed; the original wording is in the edit history.
+```
 
 ```bash
 gh issue view <n> --repo pesu-dev/auth --json body -q .body > /path/outside/repo/<n>.md
@@ -234,8 +247,24 @@ gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside
   "Proposal:".
 - **The issue's own number** (for `Closes #<this issue>`) is known only once it exists. Create it,
   then put the number in with `gh issue edit`. Do not guess it: issues and PRs share numbers.
-- Read it back (`gh issue view <n> --repo pesu-dev/auth`) and check that the callouts, tables and
-  checklists came through.
+- Read it back (`gh issue view <n> --repo pesu-dev/auth`) and check that the callouts, tables,
+  checklists and labels came through. GitHub can drop labels without an error when the account may
+  not set them; list any that are missing for a maintainer.
+
+## 8. An issue about the agent material
+
+`AGENTS.md`, the skills, the roles and the reference docs come from pesu-dev/skills, so a problem
+in them is an issue (or a PR) there, not here. Those issues are short, like pesu-dev/skills#13: a
+paragraph of context; a `File | Line | Now says | Should say` table, with paths from that
+repository's root (`auth/skills/<name>/SKILL.md`); and "**After the fix merges:** bump the
+`.agents/pesudev-skills` submodule in pesu-dev/auth … with the usual version bump." The title is a
+Conventional Commit (`docs(auth): …`), and the labels are `documentation`, `enhancement` or `bug`.
+Write every pesu-auth reference as `pesu-dev/auth#N`.
+
+```bash
+gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /path/outside/repo/issue.md \
+  --label documentation
+```
 
 ## Never
 

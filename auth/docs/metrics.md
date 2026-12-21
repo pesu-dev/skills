@@ -79,5 +79,5 @@ different families on purpose, so one failed request is one status sample and on
 1. Tests: collector and renderer tests if the family type is new, the instrumentation test for the
    code path, and the JSON key set in `tests/unit/test_metrics_endpoints.py::test_json_format_shape`.
 
-Renaming or removing a metric breaks anything that scrapes `/metrics`: treat it as a breaking change for the
-PR description even though it does not require a major version.
+Renaming or removing a metric breaks anything that scrapes `/metrics`: treat it as a breaking change
+for the PR description even though it does not require a major version.
