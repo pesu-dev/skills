@@ -10,9 +10,10 @@ description: Investigate pesu-auth problems in production or staging - errors, l
 | Production  | `https://pesuauth.onrender.com`     | `https://xzlk85cp.status.cron-job.org` |
 | Staging     | `https://pesuauth-dev.onrender.com` | `https://6ns95sgb.status.cron-job.org` |
 
-The Grafana dashboard linked from the README and the repository's `docs/metrics.md` shows both
-environments' metrics over time. Both run on Render's free tier in Singapore: a cold start after
-idling takes tens of seconds, and restarts reset all counters.
+Nothing keeps pesu-auth's counters over time: `/metrics` (step 2) has only the counts since the
+service last started, and anything older is only in the service's logs on Render (ask a maintainer).
+Both run on Render's free tier in Singapore: a cold start after idling takes tens of seconds, and
+restarts reset all counters.
 
 ## 1. Establish facts
 

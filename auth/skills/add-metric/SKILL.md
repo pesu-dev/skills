@@ -83,4 +83,4 @@ curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A3 foo
 ```
 
 Check the invariants in `.agents/pesudev-skills/auth/docs/metrics.md` still hold on the numbers you see. Renaming or removing a
-metric breaks dashboards: call it out in the PR.
+metric breaks anything that scrapes `/metrics`: call it out in the PR.

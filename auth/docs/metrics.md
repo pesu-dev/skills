@@ -78,8 +78,6 @@ different families on purpose, so one failed request is one status sample and on
    changes, update "How collection works" there.
 1. Tests: collector and renderer tests if the family type is new, the instrumentation test for the
    code path, and the JSON key set in `tests/unit/test_metrics_endpoints.py::test_json_format_shape`.
-1. If a public dashboard or alert depends on it, say so in the PR; the Grafana dashboard linked from
-   the README and `docs/metrics.md` is maintained by hand.
 
-Renaming or removing a metric breaks dashboards and alerts: treat it as a breaking change for the
-PR description even though it does not require a major version.
+Renaming or removing a metric breaks anything that scrapes `/metrics`: treat it as a breaking change
+for the PR description even though it does not require a major version.

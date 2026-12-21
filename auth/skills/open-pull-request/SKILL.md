@@ -91,6 +91,8 @@ End the body with any attribution line your tool or the human requires.
 
 ## 6. After opening
 
-Report the PR URL. Watch the checks (`gh pr checks <n> --repo pesu-dev/auth --watch`) and load
-`fix-ci` for any failure. CI runs the live tests on the PR; say in the PR whether they passed. Do
-not merge, request merges, or ping maintainers repeatedly.
+Report the PR URL. If the work turned up something it does not fix, write it up as an issue with
+`open-issue` (only when the human asks) and link it from the PR. Watch the checks
+(`gh pr checks <n> --repo pesu-dev/auth --watch`) and load `fix-ci` for any failure. CI runs the
+live tests on the PR; say in the PR whether they passed. Do not merge, request merges, or ping
+maintainers repeatedly.
