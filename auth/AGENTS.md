@@ -135,6 +135,7 @@ them that way; otherwise, when a task matches a row below, open that `SKILL.md` 
 | `setup-environment`      | First time in a clone, or the environment is broken                                                             |
 | `navigate-codebase`      | You need to find where something happens or understand a flow                                                   |
 | `triage-issue`           | Starting from a GitHub issue or a vague request                                                                 |
+| `open-issue`             | Raising a new GitHub issue, or rewriting one that has gone out of date                                          |
 | `implement-feature`      | Any change end to end: the orchestrator for everything below                                                    |
 | `fix-bug`                | Something behaves wrongly; reproduce, test, fix                                                                 |
 | `refactor`               | Restructuring without behaviour change                                                                          |

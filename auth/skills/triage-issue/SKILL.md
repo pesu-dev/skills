@@ -5,6 +5,9 @@ description: Turn a pesu-auth GitHub issue or a loosely worded request into a cl
 
 # Triaging work for pesu-auth
 
+This skill works from an issue or a request. To write a new issue, or to rewrite one that has gone
+out of date, load `open-issue` instead.
+
 ## 1. Read the source
 
 ```bash
@@ -53,8 +56,9 @@ Observable, testable statements, each of which will become a test:
 
 ## 5. Labels (suggest, do not apply unless you are a maintainer)
 
-From `.github/CONTRIBUTING.md`: `bug`, `enhancement`, `feature`, `documentation`, `tests and ci/cd`,
-`authentication`, `pesuacademy`, `student profile`, `api`, `good first issue`, `help wanted`.
+From `.github/CONTRIBUTING.md`: `bug`, `enhancement`, `documentation`, `question`, `tests and ci/cd`,
+`authentication`, `pesuacademy`, `student profile`, `api`, `good first issue`, `help wanted`. Only
+labels that exist can be applied (`gh label list --repo pesu-dev/auth`).
 
 ## Output
 
