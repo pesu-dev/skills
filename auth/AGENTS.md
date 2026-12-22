@@ -41,6 +41,7 @@ uv run python scripts/run_tests.py           # canonical test run, 100% line and
 uv run pytest tests/unit -q                  # fast offline tests
 uv run pre-commit run --all-files            # everything CI runs
 uv run ruff check . && uv run ruff format --check .
+uv run --all-groups mypy                     # type check: strict over app/, scripts/, .github/scripts/; tests/ without annotations
 docker build . --tag pesu-auth && docker run --rm -p 5000:5000 pesu-auth
 ```
 
@@ -60,7 +61,8 @@ app/docs/               OpenAPI request/response examples per route (enforced by
 app/templates/          playground.html, the API Explorer served at /
 docs/                   the repository's own docs (architecture, development, testing, metrics,
                         deployment), kept current by tests/unit/test_docs.py
-tests/unit/             offline tests, one file per concern; fixtures in tests/unit/conftest.py
+tests/unit/             offline tests, one file per concern; their fixtures in tests/unit/conftest.py
+tests/conftest.py       fixtures shared with the live tests: the fixture payloads, live_authenticate, the live checks
 tests/functional/       PESUAcademy against the real site
 tests/integration/      whole app via TestClient, real lifespan
 scripts/run_tests.py    test runner used by pre-commit and CI
@@ -91,7 +93,8 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
    the circuit breaker and a bulkhead slot first. (`.agents/pesudev-skills/auth/docs/architecture.md`)
 1. **Metric labels are bounded** and each fact is recorded in exactly one layer. (`.agents/pesudev-skills/auth/docs/metrics.md`)
 1. **Code style is enforced**: Google docstrings and full annotations on everything in `app/`,
-   ruff with line length 120, comments explain *why*. (`.agents/pesudev-skills/auth/docs/conventions.md`)
+   ruff with line length 120, mypy strict (tests are checked without needing annotations), comments
+   explain *why*. (`.agents/pesudev-skills/auth/docs/conventions.md`)
 1. **Profile values are returned as PESU sends them, or null.** Every requested field is present;
    no inference, expansion or fallback between sources. (`.agents/pesudev-skills/auth/docs/upstream.md`)
 1. **Tests**: add tests with every change; the gate is 100% line and branch coverage. Follow the
@@ -107,9 +110,11 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
 
 ## Contribution workflow
 
-Clone `pesu-dev/auth` → branch from `origin/dev` → change + tests → pre-commit green → version bump →
-push the branch to `pesu-dev/auth` → PR to **`dev`** (never from a fork, `dev` or `main`, never to
-`main`). Conventional Commits
+Get assigned to an issue (open one first if none fits) → clone `pesu-dev/auth` → branch from
+`origin/dev` → change + tests → pre-commit green → version bump → push the branch to `pesu-dev/auth`
+→ PR to **`dev`** that closes the issue (never from a fork, `dev` or `main`, never to `main`). The
+*Assigned to issue* check fails a PR that closes no issue, or whose author is not assigned to each
+one it closes; maintainers and bots are exempt. Conventional Commits
 (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `!` for breaking) with bodies that explain
 why. Merges to `dev` deploy to staging; production is deployed manually by maintainers.
 (`.agents/pesudev-skills/auth/docs/ci-cd.md`)

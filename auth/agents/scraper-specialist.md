@@ -17,13 +17,15 @@ data. (The role keeps its name from when the service scraped web pages.)
 
 1. Load `update-scraper` (and `change-upstream-client` if the request flow or client handling
    changes); read `.agents/pesudev-skills/auth/docs/upstream.md`.
-1. Establish what PESU returns **now**: with the `.env` test account and a handful of requests,
-   capture the relevant response with a throwaway script, and save a **redacted** copy outside the
-   repo. Never commit real personal data.
+1. Establish what PESU returns **now**: run the shape test once
+   (`uv run pytest tests/functional/test_upstream_shape_functional.py -s`), which names the fields
+   that are missing, new or of another type, by key path and type only. Only if you need a value's
+   format, capture the relevant response with a throwaway script and the `.env` test account, and
+   save a **redacted** copy outside the repo. Never commit real personal data.
 1. Change the URLs, forms or models in `app/pesu.py` and `app/models/upstream.py` minimally. Return
    values as PESU sends them, from one source, or null; a changed field is null and counted
    (`missing_field`, `unexpected_value`), and only a structural change is a `ProfileParseError`.
-1. Update the fixture payloads in `tests/unit/conftest.py` from the redacted shape (invented values)
+1. Update the fixture payloads in `tests/conftest.py` from the redacted shape (invented values)
    and cover each path.
 1. Verify live once: `uv run pytest -m secret_required -v`.
 

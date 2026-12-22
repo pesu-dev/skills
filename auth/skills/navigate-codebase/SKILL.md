@@ -52,7 +52,7 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
   `tests/unit/test_authenticate_flow.py`, `tests/unit/test_pesu.py`, `tests/integration/test_app_integration.py`.
 - **PESU Academy and the profile:** `.agents/pesudev-skills/auth/docs/upstream.md` → `app/pesu.py`
   (`_login`, `_fetch_profile`, `_build_profile`) → `app/models/upstream.py` → the payload fixtures in
-  `tests/unit/conftest.py` → `tests/unit/test_pesu.py` → `tests/functional/`.
+  `tests/conftest.py` → `tests/unit/test_pesu.py` → `tests/functional/`.
 - **Metrics:** `docs/metrics.md` and `.agents/pesudev-skills/auth/docs/metrics.md` → `app/metrics/collector.py` → the recording site → `app/models/metrics.py`
   → `app/docs/metrics.py` → `tests/unit/test_metrics_*.py`.
 - **Errors:** `app/exceptions/` → handlers in `app/app.py` → `tests/unit/test_app_unit.py`,

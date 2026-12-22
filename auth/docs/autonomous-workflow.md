@@ -72,8 +72,9 @@ tied to any tool:
 Copilot's cloud agent (an issue assigned to Copilot) pushes a `copilot/*` branch to the repository
 it runs in and opens the pull request there itself. Assign the issue in `pesu-dev/auth`: Copilot's
 pull request to `dev` is the pull request, and the PR source checker accepts it like any other
-branch of the repository. A maintainer may have to approve its workflow runs before CI starts. The
-release-manager phase then only checks the version bump and the pull request description.
+branch of the repository. A maintainer may have to approve its workflow runs before CI starts.
+*Assigned to issue* passes for it: Copilot's pull requests come from a bot account, which is exempt.
+The release-manager phase then only checks the version bump and the pull request description.
 
 The cloud agent also runs behind GitHub's firewall by default, which blocks pesuacademy.com and the
 Render deployments unless a maintainer allowlists them. Tests that call PESU Academy fail there for
@@ -95,6 +96,8 @@ that reason alone. Run `uv run pytest tests/unit -q`, report the run as partial,
 - [ ] Version bumped exactly one step (minor by default, patch or major where they apply), `uv.lock` in step.
 - [ ] Commits follow Conventional Commits with explanatory bodies.
 - [ ] PR opened from a branch of `pesu-dev/auth` to `dev` with the template filled in truthfully.
+- [ ] The PR closes the issue it implements (`Closes #<n>` or the template's `Fixes: #<n>`), and the
+  human it is opened for is assigned to that issue, unless they are a maintainer.
 
 ## Reports
 

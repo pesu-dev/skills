@@ -19,6 +19,11 @@ rules they follow, and everything that must change together when one is added.
 Record a fact in **exactly one** layer and one family. The middleware and the handlers write to
 different families on purpose, so one failed request is one status sample and one error sample.
 
+The Docker image's `HEALTHCHECK` requests `GET /health` from inside the container every 30 seconds
+(every second while it starts), and the middleware counts those requests like any other. A container
+started from the image therefore shows a steady stream of `/health` requests with no outside
+traffic: do not read them as callers.
+
 ## Rules
 
 1. **Bounded labels.** A label value must come from a closed set the code controls. Never use a raw

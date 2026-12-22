@@ -9,23 +9,48 @@ Background and full recipes: `.agents/pesudev-skills/auth/docs/testing.md`.
 
 ## 1. Pick the suite
 
-| Testing                                                                     | Suite                                              | Network         |
-| --------------------------------------------------------------------------- | -------------------------------------------------- | --------------- |
-| A function, model, handler, metric, or a route with `authenticate` patched  | `tests/unit/test_<module_or_concern>.py`           | none (required) |
-| What a caller receives, through the whole app, with PESU mocked on the wire | `tests/unit/test_authenticate_flow.py`             | none (required) |
-| `PESUAcademy` against the real PESU Academy                                 | `tests/functional/test_authenticate_functional.py` | live            |
-| The whole app including lifespan, against the real PESU Academy             | `tests/integration/test_app_integration.py`        | live            |
+| Testing                                                                     | Suite                                                | Network         |
+| --------------------------------------------------------------------------- | ---------------------------------------------------- | --------------- |
+| A function, model, handler, metric, or a route with `authenticate` patched  | `tests/unit/test_<module_or_concern>.py`             | none (required) |
+| What a caller receives, through the whole app, with PESU mocked on the wire | `tests/unit/test_authenticate_flow.py`               | none (required) |
+| `PESUAcademy` against the real PESU Academy                                 | `tests/functional/test_authenticate_functional.py`   | live            |
+| The fixture payloads against the shape of PESU's real responses             | `tests/functional/test_upstream_shape_functional.py` | live            |
+| The whole app including lifespan, against the real PESU Academy             | `tests/integration/test_app_integration.py`          | live            |
 
 Default to unit. Add a live test only when the behaviour depends on PESU's real responses, and mark
-it `@pytest.mark.secret_required` if it needs the `TEST_*` credentials.
+it `@pytest.mark.secret_required` if it needs the `TEST_*` credentials. A live test that calls
+`PESUAcademy` logs in through the `live_authenticate` fixture (`tests/conftest.py`), never with a
+credential it reads itself:
+
+```python
+@pytest.mark.secret_required
+@pytest.mark.asyncio
+async def test_x(live_authenticate, check_live_fields):
+    result = await live_authenticate("TEST_EMAIL", profile=True, fields=["name", "prn"])
+    check_live_fields(result["profile"], ["name", "prn"])
+```
+
+pytest prints the arguments of the function a failure is raised in (every function's with
+`--tb=long`), so a test that called `authenticate(username, password)` and failed inside the service
+would print the password, or the access token PESU had just issued; CI hides a secret only when it
+is printed exactly as stored, and the token is no secret. The fixture reads the variables itself and
+fails naming only the error's class, outside its `except` block.
+`tests/unit/test_live_authenticate.py` fails if a file in `tests/functional/` reads an environment
+variable. An integration test sends the credentials through `TestClient`, which turns any error in
+the app into a response, so it may read them into its request body; `--showlocals` would print that
+body, so never run the live tests with it.
 
 File and function names start with `test_` (pre-commit enforces it). Name tests for the behaviour:
-`test_a_cancelled_profile_fetch_closes_the_client`, not `test_profile_2`.
+`test_a_cancelled_profile_fetch_closes_the_client`, not `test_profile_2`. The same hook
+(`name-tests-test`) rejects any other module under `tests/`, so a helper shared between test files
+goes in a `conftest.py`, behind a fixture; a test file never imports a `conftest.py`.
 
 ## 2. Reuse the fixtures
 
-Constants and shared fixtures live in `tests/unit/conftest.py` (and `tests/conftest.py` for the live
-tests). Add new constants there, exposed through fixtures, never at the top of a test file. Among
+Constants and shared fixtures live in `tests/unit/conftest.py`, and in `tests/conftest.py` when the
+live tests use them too: the fixture payloads (`login_payload`, `profile_payload`, `full_profile`,
+`secrets`), the live checks and `live_authenticate`. Add new constants there, exposed through
+fixtures, never at the top of a test file. Among
 them: `clock`, a fake monotonic clock to move instead of sleeping, and `forwarded_for`, the
 `X-Forwarded-For` header the hosted environments send. The autouse `_fresh_limits` in
 `tests/conftest.py` turns the rate limits off and gives every test a new circuit breaker and
@@ -112,9 +137,14 @@ Assert state after (client closed, metric recorded). Copy the patterns in `tests
 - Run the new tests alone and with the suite: `uv run pytest <file> -v`, then `run-tests`.
 - Break the code on purpose (comment out the fix) and confirm the test fails; restore it.
 - `--cov-report=term-missing` shows no uncovered line or branch.
+- mypy passes (`uv run --all-groups mypy`). It checks test bodies without asking for annotations:
+  send a deliberately invalid value through `Model.model_validate({...})` rather than the typed
+  constructor, assert an optional value is not `None` before looking inside it, and `cast` a
+  stand-in to the type it replaces (`fake_request()` in `tests/unit/test_request_id.py`).
 
 ## Do not
 
 Make unit tests hit the network; assert absolute counts on the shared `app.app.metrics` without
 replacing it; test a mock instead of the code; add `# --- Section ---` markers; put real personal data
-in fixtures; use `sleep` for synchronisation.
+in fixtures; use `sleep` for synchronisation; hand a `TEST_*` credential to `PESUAcademy` yourself
+instead of using `live_authenticate`; run the live tests with `--showlocals`.

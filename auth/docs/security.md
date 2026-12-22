@@ -94,6 +94,18 @@ security relevant.
   can reach: `load_dotenv()` in `tests/conftest.py` loads the first `.env` in `tests/` or any
   directory above it, and the GitHub CLI's token and SSH keys are readable. Locally, a maintainer
   runs them only in the throwaway container `review-pull-request` describes.
+- **Credentials in test tracebacks.** When a test fails, pytest prints the arguments of the function
+  the failure is raised in (every function's with `--tb=long`, and their locals with
+  `--showlocals`). A live test that handed the password to the service and failed inside it would
+  print the password, from `_login`, or the access token PESU had just issued, from
+  `_fetch_profile`. CI logs are public; GitHub hides a secret only when it is printed exactly as
+  stored, and the token is no secret. Live tests that call `PESUAcademy` log in through
+  `live_authenticate` (`tests/conftest.py`), which reads the `TEST_*` variables itself and fails
+  naming only the error's class, outside its `except` block (pesu-dev/auth#283).
+  `tests/unit/test_live_authenticate.py` checks it, and fails if a file in `tests/functional/` reads
+  an environment variable. The integration tests are safe because `TestClient` turns any error in
+  the app into a response, but their own frames hold the credentials they send: `--showlocals` would
+  print them, so the live tests never run with it.
 - **Write access is the trust boundary.** Contributors push branches to `pesu-dev/auth`, and a
   workflow on any branch, including one the branch itself changes, runs with every secret
   available to the repository: the `TEST_*` credentials CI uses for the live tests, but also
@@ -125,6 +137,9 @@ security relevant.
 - New dependencies: maintained, widely used, license compatible with MIT, pinned via `uv lock`.
 - Secrets are read from the environment, never hard-coded, and never from `.env` in app code (the
   app does not read `.env`).
+- A new live test that calls `PESUAcademy` logs in through `live_authenticate`, and no test output
+  (a failure message, a printed note, a frame pytest could print) holds a credential, a token or a
+  value from PESU's responses.
 
 ## Auditing dependencies
 

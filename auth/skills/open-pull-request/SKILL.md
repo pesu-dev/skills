@@ -13,6 +13,10 @@ CI's *PR source checker* enforces all three.
 
 - Definition of done in `.agents/pesudev-skills/auth/docs/autonomous-workflow.md` is met.
 - Version bumped once (`bump-version`).
+- The PR will close an issue its author is assigned to
+  (`gh issue view <n> --repo pesu-dev/auth --json assignees`), unless the author is a maintainer
+  (`gh api repos/pesu-dev/auth/collaborators/<login>/permission --jq .role_name` prints `admin` or
+  `maintain`). The *Assigned to issue* check fails it otherwise.
 - `git status` is clean; `.env`, benchmark results and scratch files are not staged (`.gitignore`
   covers `.env`, `*.csv`, `*.png`).
 
@@ -71,7 +75,8 @@ says.
 
 Body: `.github/PULL_REQUEST_TEMPLATE.md`, filled in truthfully:
 
-- **Description:** purpose, problem, context; `Fixes: #<n>` / `Related: #<n>`; delete the HTML comment.
+- **Description:** purpose, problem, context; `Fixes: #<n>` (or `Closes #<n>`) for each issue it
+  closes, which GitHub links to the PR, and `Related: #<n>`; delete the HTML comment.
 - **Type of Change:** tick only what applies (breaking changes must be ticked and explained).
 - **How Has This Been Tested?:** tick the suites you actually ran; test configuration (OS,
   `Python 3.14 via uv`, Docker build tested or not). State plainly if live tests were not run.
