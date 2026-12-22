@@ -17,10 +17,12 @@ gh pr list --repo pesu-dev/auth --search "<keywords>" --state all      # already
 gh issue view <n> --repo pesu-dev/auth --json assignees --jq '[.assignees[].login]'
 ```
 
-Work starts only on an issue the human you work for is assigned to, unless they are a maintainer:
-the *Assigned to issue* check fails a PR otherwise. If they are not assigned, say so and stop; asking
-for the issue (a comment on it) and assigning it are theirs and a maintainer's to do. A request with
-no issue needs one first (`open-issue`, when the human asks).
+Implementation starts only on an issue the human you work for is assigned to, unless they are a
+maintainer (`gh api repos/pesu-dev/auth/collaborators/<login>/permission --jq .role_name` prints
+`admin` or `maintain`): the *Assigned to issue* check fails a PR otherwise. If they are not
+assigned, say so and stop before writing any code; asking for the issue (a comment on it) and
+assigning it are theirs and a maintainer's to do. A request with no issue needs one first
+(`open-issue`, when the human asks).
 
 ## 2. Classify
 

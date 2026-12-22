@@ -43,7 +43,7 @@ body, so never run the live tests with it.
 File and function names start with `test_` (pre-commit enforces it). Name tests for the behaviour:
 `test_a_cancelled_profile_fetch_closes_the_client`, not `test_profile_2`. The same hook
 (`name-tests-test`) rejects any other module under `tests/`, so a helper shared between test files
-goes in a `conftest.py`, behind a fixture; a test file cannot import a `conftest.py`.
+goes in a `conftest.py`, behind a fixture; a test file never imports a `conftest.py`.
 
 ## 2. Reuse the fixtures
 

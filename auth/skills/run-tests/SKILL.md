@@ -39,9 +39,11 @@ or PESU's login did. Rerun **once** at most before reporting.
 
 The shape test (`tests/functional/test_upstream_shape_functional.py`) prints the differences between
 PESU's responses and the fixture payloads in fields the service does not read, under the heading
-"Differences from the payloads ...", and passes. Those notes are key paths and type names only, so
-they may be quoted in a report; they are not failures. A failure names the fields the service reads
-that moved or changed type: see `update-scraper`.
+"Differences from the payloads ...". Those notes are key paths and type names only, so they may be
+quoted in a report; they are not failures. It fails naming each field the service reads that is
+missing or has another type (see `update-scraper`), and also when a response could not be compared
+or `PESUAcademy` raised: that is PESU being unreachable or the credentials, as for any live test,
+not a change to the payloads.
 
 ## Interpreting results
 

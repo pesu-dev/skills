@@ -36,8 +36,8 @@ mypy checks that the annotations are true, with the pydantic plugin. It is **str
 (`check_untyped_defs`, and `strict_equality` off, since it reports only false errors there).
 `init_typed` types each model's `__init__` by its fields, so a wrongly typed argument is an error.
 It runs from `uv.lock` as a pre-commit hook, over the files set in `pyproject.toml` rather than the
-ones pre-commit passes; run it alone with `uv run --all-groups mypy` (the benchmark scripts it checks
-import the benchmark group's packages).
+ones pre-commit passes; run it alone with `uv run --all-groups mypy` (the benchmark scripts it
+checks import the benchmark group's packages).
 
 - Fix the type, not the checker. A `# type: ignore[<code>]` names its error code and has a comment
   saying why, as the one in `app/app.py` does.

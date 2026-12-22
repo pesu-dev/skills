@@ -72,11 +72,13 @@ docker stop pesu-auth-smoke
 ```
 
 The image has a `HEALTHCHECK` that requests `/health` from inside the container: every second
-while it starts (10 seconds), then every 30 seconds, and three failures in a row mark it unhealthy.
-`docker ps` shows the status. A container that answers `/health` but never turns `healthy` usually
-listens on another port than the probe, which reads `PORT` (default 5000): to check the port Render
-uses, run with `-e PORT=10000 -p 127.0.0.1:10000:10000` and use port 10000. CI's *Container
-security & smoke test* fails the same way, and prints the container logs.
+while it starts (10 seconds), then every 30 seconds, when three failures in a row mark it unhealthy.
+`docker ps` shows the status, and `docker inspect --format '{{json .State.Health}}' pesu-auth-smoke`
+the probe's last results. The probe reads `PORT` (default 5000), as the app does, so a container
+whose command passes `--port` without a matching `PORT` answers `/health` from outside but never
+turns `healthy`. To check the port Render uses, run with `-e PORT=10000 -p 127.0.0.1:10000:10000`
+and use port 10000. CI's *Container security & smoke test* waits for `healthy` too, and prints the
+container logs when it fails.
 
 The image starts as `development` with nothing set. To start it as `staging` or `production`, pass
 `-e PESU_AUTH_TRUSTED_PROXIES=<n>` too (`1` behind one reverse proxy that appends to

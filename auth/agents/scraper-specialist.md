@@ -19,7 +19,7 @@ data. (The role keeps its name from when the service scraped web pages.)
    changes); read `.agents/pesudev-skills/auth/docs/upstream.md`.
 1. Establish what PESU returns **now**: run the shape test once
    (`uv run pytest tests/functional/test_upstream_shape_functional.py -s`), which names the fields
-   that moved, changed type or appeared, by key path and type only. Only if you need a value's
+   that are missing, new or of another type, by key path and type only. Only if you need a value's
    format, capture the relevant response with a throwaway script and the `.env` test account, and
    save a **redacted** copy outside the repo. Never commit real personal data.
 1. Change the URLs, forms or models in `app/pesu.py` and `app/models/upstream.py` minimally. Return

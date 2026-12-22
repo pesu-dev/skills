@@ -23,9 +23,11 @@ uv add --group dev "<package>>=<version>"        # development tools
 uv add --group benchmark "<package>>=<version>"  # used only by scripts/benchmark
 ```
 
-mypy checks every module that imports the package (it runs with `--all-groups`, so the benchmark
-scripts too). If the package ships no type information, add its stubs to the `dev` group, as
-`pandas-stubs`, `types-seaborn` and `types-tqdm` are, rather than silencing the import; run
+mypy checks `app/`, `scripts/` (the benchmark scripts included), `.github/scripts/` and `tests/`,
+and runs with `--all-groups` so every group's packages resolve. If a package that code imports ships
+no type information, add its stubs rather than silencing the import: to the package's own group, as
+`pandas-stubs`, `types-seaborn` and `types-tqdm` sit in `benchmark` beside the packages they type,
+or to `dev` for a runtime dependency, so the stubs stay out of the image. Run
 `uv run --all-groups mypy` to see.
 
 A package needed on one platform only gets an environment marker, as `tzdata` has
@@ -75,11 +77,12 @@ uv run pre-commit run --all-files
 
 ## Python version
 
-The floor is in `requires-python`, ruff's `target-version`, mypy's `python_version`, both `FROM python:3.14-slim-trixie`
-stages of the `Dockerfile`, the `python-version` of `astral-sh/setup-uv` in
-`.github/workflows/ci_checks.yml` and of `actions/setup-python` in `copilot-setup-steps.yml`, and the
-prerequisites in the README, CONTRIBUTING and `docs/development.md`. Change all of them together.
-Raising the floor is a breaking change for anyone running from source: major version.
+The floor is in `requires-python`, ruff's `target-version`, mypy's `python_version`, both
+`FROM python:3.14-slim-trixie` stages of the `Dockerfile`, the `python-version` of
+`astral-sh/setup-uv` in `.github/workflows/ci_checks.yml` and of `actions/setup-python` in
+`copilot-setup-steps.yml`, and the prerequisites in the README, CONTRIBUTING and
+`docs/development.md`. Change all of them together. Raising the floor is a breaking change for
+anyone running from source: major version.
 
 ## Verify
 

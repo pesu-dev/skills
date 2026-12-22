@@ -10,7 +10,7 @@ layout, the coverage rules, the live tests and the benchmarks are described in t
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `tests/unit/`                                        | One file per concern: `test_pesu.py`, `test_authenticate_flow.py` (the whole app with PESU mocked on the wire), `test_app_unit.py`, `test_metrics_*.py`, `test_openapi_docs.py`, `test_openapi_contract.py`, `test_docs.py`, ...                                                                                                                  | None: PESU Academy is mocked |
 | `tests/unit/conftest.py`                             | The upstream fixtures (`upstream`, `wire`, `make_response`, `multipart_fields`) and every other constant the unit tests use                                                                                                                                                                                                                       |                              |
-| `tests/functional/test_authenticate_functional.py`   | `PESUAcademy` against the real PESU Academy, logging in through `live_authenticate`                                                                                                                                                                                                                                                               | **Live**                     |
+| `tests/functional/test_authenticate_functional.py`   | `PESUAcademy` against the real PESU Academy; the tests with credentials log in through `live_authenticate`                                                                                                                                                                                                                                        | **Live**                     |
 | `tests/functional/test_upstream_shape_functional.py` | The shape test: one login with a profile, comparing the shape of PESU's responses with the fixture payloads' (`check_upstream_shape`)                                                                                                                                                                                                             | **Live**                     |
 | `tests/integration/test_app_integration.py`          | The full app through `TestClient`, with its real lifespan                                                                                                                                                                                                                                                                                         | **Live**                     |
 | `tests/conftest.py`                                  | `load_dotenv()`, `PROFILE_VARIABLES` (one `TEST_*` variable per profile field), the live-profile checks, `live_authenticate`, the fixture payloads (`login_payload`, `profile_payload`, `full_profile`, `secrets`), the shape check, the autouse `_metrics_token_unset` and `_fresh_limits`, and the forced order unit → functional → integration |                              |
@@ -70,11 +70,12 @@ such, never as a full pass.
 - **The shape test** (`tests/functional/test_upstream_shape_functional.py`, the
   `check_upstream_shape` fixture) logs in once and compares the shape of PESU's login and profile
   responses (every key path and its JSON type, never a value) with the fixture payloads'. It fails
-  when a field the models in `app/models/upstream.py` read is missing or has another type (`null`
-  and `""` match any type), when a response could not be read, or when `PESUAcademy` raised. Every
-  other difference is printed under the test (`-s`) without failing. Its output is key paths, type
-  names, statuses and error classes only; a key that is not a plain name prints as `<key>`.
-  `tests/unit/test_upstream_shape.py` runs it against a fake PESU whose every value is a marker.
+  when a field the models in `app/models/upstream.py` read is missing or has another type (a `null`
+  or `""` from PESU matches any type), when a response could not be read, or when `PESUAcademy`
+  raised. Every other difference is printed under the test (`-s`) without failing. Its output is key
+  paths, type names, statuses and error classes only; a key that is not a plain name prints as
+  `<key>`. `tests/unit/test_upstream_shape.py` runs it against a fake PESU whose every value is a
+  marker.
 - A new profile field needs a `TEST_*` variable named after it, in `.env.example`, `PROFILE_VARIABLES`
   and the test job's `env` in `.github/workflows/ci_checks.yml`; a maintainer adds the secret.
 
@@ -203,8 +204,8 @@ cleanup (`test_a_cancellation_during_the_close_still_closes`).
 - Tests are linted by ruff like the rest of the code, except that annotations and docstrings are not
   required (`ANN` and `D1` are ignored under `tests/`).
 - File and function names start with `test_` (the `name-tests-test` hook); name tests for the
-  behaviour: `test_a_redirect_is_not_followed`, not `test_login_3`. The hook rejects any other module
-  under `tests/`, so a helper shared between files goes in a `conftest.py`, behind a fixture.
+  behaviour: `test_a_redirect_is_not_followed`, not `test_login_3`. The hook rejects any other
+  module under `tests/`, so a helper shared between files goes in a `conftest.py`, behind a fixture.
 - mypy checks the code in `tests/` without asking for annotations. Send a deliberately invalid value
   through a model's `model_validate({...})` rather than its constructor, whose arguments are typed;
   assert that an optional value, such as an error's `detail`, is not `None` before looking inside

@@ -116,8 +116,8 @@ shapes in `tests/conftest.py` with invented values. See the `update-scraper` ski
 Before capturing anything, run the shape test once
 (`uv run pytest tests/functional/test_upstream_shape_functional.py -s`): it logs in through
 `PESUAcademy`, compares the shape of PESU's login and profile responses (key paths and JSON types,
-never values) with the fixture payloads, and names every field that moved, changed type or appeared.
-Often that is all a change needs. CI runs it on every pull request.
+never values) with the fixture payloads, and names every field that is missing, new or of another
+type. Often that is all a change needs. CI runs it on every pull request but Dependabot's.
 
 ## Verifying against the real site
 

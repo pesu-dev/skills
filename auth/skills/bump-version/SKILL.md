@@ -55,6 +55,6 @@ than CI's: `uv self update`, then relock. Never edit `uv.lock` by hand.
 Dependabot's submodule bumps need no version bump: the check exempts a Dependabot pull request that
 changes only `.agents/` and `.github/`, which no image is built from. That still holds when a
 maintainer pushes regenerated `.github/agents/` onto Dependabot's branch, and in the merge queue and
-on the push to `dev`, because the job looks up the pull request's author and changed files each
+on the push to `dev`, because the job finds the pull request's author and changed files each
 time. A PR from another branch that supersedes Dependabot's is not Dependabot's, so it bumps the
 version like any other.

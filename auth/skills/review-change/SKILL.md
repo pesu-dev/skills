@@ -78,9 +78,9 @@ completeness and scope.
 **Conventions and hygiene**
 
 - Google docstrings with typed Args/Returns, annotations everywhere in `app/` that mypy accepts
-  (strict; a `# type: ignore[<code>]` names its error code and has a comment saying why, as in `app/app.py`), `TYPE_CHECKING`
-  imports not used in FastAPI signatures, no debug prints, no commented-out code, no unrelated
-  changes.
+  (strict; a `# type: ignore[<code>]` names its error code and has a comment saying why, as in
+  `app/app.py`), `TYPE_CHECKING` imports not used in FastAPI signatures, no debug prints, no
+  commented-out code, no unrelated changes.
 
 **Release**
 

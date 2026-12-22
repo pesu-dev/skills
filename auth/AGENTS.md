@@ -41,7 +41,7 @@ uv run python scripts/run_tests.py           # canonical test run, 100% line and
 uv run pytest tests/unit -q                  # fast offline tests
 uv run pre-commit run --all-files            # everything CI runs
 uv run ruff check . && uv run ruff format --check .
-uv run --all-groups mypy                     # type check: strict for app/, scripts/, .github/scripts/; tests/ unannotated
+uv run --all-groups mypy                     # type check: strict over app/, scripts/, .github/scripts/; tests/ without annotations
 docker build . --tag pesu-auth && docker run --rm -p 5000:5000 pesu-auth
 ```
 
@@ -110,11 +110,11 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
 
 ## Contribution workflow
 
-Get assigned to an issue (or open one) → clone `pesu-dev/auth` → branch from `origin/dev` → change +
-tests → pre-commit green → version bump → push the branch to `pesu-dev/auth` → PR to **`dev`** that
-closes the issue (never from a fork, `dev` or `main`, never to `main`). The *Assigned to issue* check
-fails a PR that closes no issue, or whose author is not assigned to each one it closes; maintainers
-and bots are exempt. Conventional Commits
+Get assigned to an issue (open one first if none fits) → clone `pesu-dev/auth` → branch from
+`origin/dev` → change + tests → pre-commit green → version bump → push the branch to `pesu-dev/auth`
+→ PR to **`dev`** that closes the issue (never from a fork, `dev` or `main`, never to `main`). The
+*Assigned to issue* check fails a PR that closes no issue, or whose author is not assigned to each
+one it closes; maintainers and bots are exempt. Conventional Commits
 (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `!` for breaking) with bodies that explain
 why. Merges to `dev` deploy to staging; production is deployed manually by maintainers.
 (`.agents/pesudev-skills/auth/docs/ci-cd.md`)

@@ -33,9 +33,11 @@ and the rules for values. The requests are in `app/pesu.py`; the response shapes
 1. Run the shape test once: `uv run pytest tests/functional/test_upstream_shape_functional.py -s`.
    It logs in through `PESUAcademy` and compares the shape of PESU's login and profile responses
    (every key path and its JSON type, never a value) with the fixture payloads. It fails naming each
-   field the models read that is missing or has changed type, and prints every other difference
-   (keys only in PESU's response or only in the payloads). That is usually enough to see the change
-   without handling any personal data; CI runs it on every pull request too.
+   field the models read that is missing or has another type, and prints every other difference:
+   keys only in PESU's response or only in the payloads, and types that differ. That is usually
+   enough to see the change without handling any personal data; CI runs it on every pull request
+   but Dependabot's. A failure that says a response could not be compared, or names only the error
+   `PESUAcademy` raised, is not a shape change: go back to the failing step above.
 
 1. Only if you need a value's format, capture the current responses with a throwaway script outside
    the repo that reuses the app's request constants, for example:

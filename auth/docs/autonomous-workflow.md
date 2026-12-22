@@ -73,8 +73,8 @@ Copilot's cloud agent (an issue assigned to Copilot) pushes a `copilot/*` branch
 it runs in and opens the pull request there itself. Assign the issue in `pesu-dev/auth`: Copilot's
 pull request to `dev` is the pull request, and the PR source checker accepts it like any other
 branch of the repository. A maintainer may have to approve its workflow runs before CI starts.
-*Assigned to issue* passes for it: Copilot's pull requests come from a bot account, which is exempt. The
-release-manager phase then only checks the version bump and the pull request description.
+*Assigned to issue* passes for it: Copilot's pull requests come from a bot account, which is exempt.
+The release-manager phase then only checks the version bump and the pull request description.
 
 The cloud agent also runs behind GitHub's firewall by default, which blocks pesuacademy.com and the
 Render deployments unless a maintainer allowlists them. Tests that call PESU Academy fail there for

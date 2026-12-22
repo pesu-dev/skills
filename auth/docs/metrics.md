@@ -21,8 +21,8 @@ different families on purpose, so one failed request is one status sample and on
 
 The Docker image's `HEALTHCHECK` requests `GET /health` from inside the container every 30 seconds
 (every second while it starts), and the middleware counts those requests like any other. A container
-started from the image therefore shows a steady stream of `/health` requests with no outside traffic:
-do not read them as callers.
+started from the image therefore shows a steady stream of `/health` requests with no outside
+traffic: do not read them as callers.
 
 ## Rules
 
