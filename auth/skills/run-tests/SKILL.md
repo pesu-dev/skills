@@ -37,6 +37,12 @@ A live test failing on a field comparison after a PESU app release usually means
 (`update-scraper`); a 401 on credentials that worked before means the account's credentials changed
 or PESU's login did. Rerun **once** at most before reporting.
 
+The shape test (`tests/functional/test_upstream_shape_functional.py`) prints the differences between
+PESU's responses and the fixture payloads in fields the service does not read, under the heading
+"Differences from the payloads ...", and passes. Those notes are key paths and type names only, so
+they may be quoted in a report; they are not failures. A failure names the fields the service reads
+that moved or changed type: see `update-scraper`.
+
 ## Interpreting results
 
 - **Coverage:** the gate is 100% of lines and branches. Add tests for the lines and branches listed

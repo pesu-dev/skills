@@ -62,11 +62,21 @@ With `METRICS_TOKEN` set: `/metrics` without a header is 401 with `WWW-Authentic
 ```bash
 docker build . --tag pesu-auth-test
 docker run --rm pesu-auth-test id -u                                     # 10001
-docker run --rm --name pesu-auth-smoke -d -p 5000:5000 pesu-auth-test
-sleep 5 && curl --fail --max-time 10 http://localhost:5000/health && echo OK
+docker run --rm --name pesu-auth-smoke -d -p 127.0.0.1:5000:5000 pesu-auth-test
+# Like CI: wait up to 60s for /health, then up to 60s for Docker's HEALTHCHECK to report healthy
+for i in $(seq 60); do curl --fail --silent --max-time 1 http://127.0.0.1:5000/health && break; sleep 1; done
+for i in $(seq 60); do [ "$(docker inspect --format '{{.State.Health.Status}}' pesu-auth-smoke)" = healthy ] && break; sleep 1; done
+docker inspect --format '{{.State.Health.Status}}' pesu-auth-smoke      # healthy
 docker logs pesu-auth-smoke | tail -20
 docker stop pesu-auth-smoke
 ```
+
+The image has a `HEALTHCHECK` that requests `/health` from inside the container: every second
+while it starts (10 seconds), then every 30 seconds, and three failures in a row mark it unhealthy.
+`docker ps` shows the status. A container that answers `/health` but never turns `healthy` usually
+listens on another port than the probe, which reads `PORT` (default 5000): to check the port Render
+uses, run with `-e PORT=10000 -p 127.0.0.1:10000:10000` and use port 10000. CI's *Container
+security & smoke test* fails the same way, and prints the container logs.
 
 The image starts as `development` with nothing set. To start it as `staging` or `production`, pass
 `-e PESU_AUTH_TRUSTED_PROXIES=<n>` too (`1` behind one reverse proxy that appends to
@@ -80,4 +90,4 @@ must be added to the `Dockerfile`.
 ## Report
 
 List each request with its status and the relevant part of the body (never credentials or personal
-data), and whether Docker was built, ran as UID 10001 and answered.
+data), and whether Docker was built, ran as UID 10001, answered `/health` and turned `healthy`.

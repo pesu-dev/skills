@@ -111,7 +111,13 @@ up to 15 minutes, so try a failing login with a made-up username. pesu-auth also
 off (`PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0`). Save captured responses
 **outside the repository**, redacted (names, IDs, emails, phone numbers, dates of birth, and the
 access token). Never commit a real response or paste one into a PR; build test payloads from the
-shapes in `tests/unit/conftest.py` with invented values. See the `update-scraper` skill.
+shapes in `tests/conftest.py` with invented values. See the `update-scraper` skill.
+
+Before capturing anything, run the shape test once
+(`uv run pytest tests/functional/test_upstream_shape_functional.py -s`): it logs in through
+`PESUAcademy`, compares the shape of PESU's login and profile responses (key paths and JSON types,
+never values) with the fixture payloads, and names every field that moved, changed type or appeared.
+Often that is all a change needs. CI runs it on every pull request.
 
 ## Verifying against the real site
 

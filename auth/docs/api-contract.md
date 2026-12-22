@@ -58,8 +58,8 @@ The 17 profile fields, in order: `name`, `prn`, `srn`, `program`, `branch`, `sem
 `branchShortCode`, `gender`, `dateOfBirth`. Where each comes from is in
 `.agents/pesudev-skills/auth/docs/upstream.md`. `ProfileField`, `ProfileModel`,
 `PESUAcademy._build_profile`, the README `ProfileObject` table, the full-profile examples in
-`app/docs/authenticate.py`, `FULL_PROFILE` in `tests/unit/conftest.py` and `PROFILE_VARIABLES` in
-`tests/conftest.py` must all agree; tests fail when one of them misses a field.
+`app/docs/authenticate.py`, `FULL_PROFILE` and `PROFILE_VARIABLES` in `tests/conftest.py` must all
+agree; tests fail when one of them misses a field.
 
 ## Error body and status codes
 

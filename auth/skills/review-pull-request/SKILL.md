@@ -87,7 +87,8 @@ logging, auth, upstream calls or dependencies. Then check what only a pull reque
 
 - The **title** becomes the squash commit's message on `dev`, so it must be an accurate
   Conventional Commit for the whole change.
-- The description closes the issue (`Closes #<issue>`), and the change stays within that issue.
+- The description closes the issue (`Closes #<issue>`), and the change stays within that issue. The
+  author is assigned to it unless they are a maintainer; the *Assigned to issue* check enforces it.
 - Exactly one version step (`bump-version`), with `uv.lock` matching.
 - Anything a maintainer must do outside the code, such as setting a Render variable, goes in your
   report (section 6).
@@ -163,9 +164,11 @@ diff <(git diff origin/dev...<last reviewed sha>) <(git diff origin/dev...pr/<n>
 
 ## 6. Ready to merge?
 
-The `dev` ruleset (`gh api repos/pesu-dev/auth/rules/branches/dev`) requires:
+The `repo rules` ruleset, on `dev` and `main` (`gh api repos/pesu-dev/auth/rules/branches/dev`),
+requires:
 
-- **Greenlight - CI checks** passing on the head commit, after any approval Copilot's runs needed;
+- **Greenlight - CI checks** and **Assigned to issue** passing on the head commit, after any
+  approval Copilot's runs needed;
 - every review thread resolved;
 - an approving review from a code owner (`.github/CODEOWNERS`) given after the last push;
 - no standing "changes requested" from anyone with write access: they re-review, or a maintainer

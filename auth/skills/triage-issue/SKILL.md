@@ -14,7 +14,13 @@ out of date, load `open-issue` instead.
 gh issue view <n> --repo pesu-dev/auth --comments
 gh issue list --repo pesu-dev/auth --search "<keywords>" --state all   # duplicates?
 gh pr list --repo pesu-dev/auth --search "<keywords>" --state all      # already being fixed?
+gh issue view <n> --repo pesu-dev/auth --json assignees --jq '[.assignees[].login]'
 ```
+
+Work starts only on an issue the human you work for is assigned to, unless they are a maintainer:
+the *Assigned to issue* check fails a PR otherwise. If they are not assigned, say so and stop; asking
+for the issue (a comment on it) and assigning it are theirs and a maintainer's to do. A request with
+no issue needs one first (`open-issue`, when the human asks).
 
 ## 2. Classify
 

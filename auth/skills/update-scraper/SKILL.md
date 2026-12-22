@@ -30,8 +30,15 @@ and the rules for values. The requests are in `app/pesu.py`; the response shapes
    `ProfileFetchError`, `ProfileParseError` or the `profile_parse_errors_total` reasons (the profile
    request or its shape). The WARNING logs name the fields that failed, never their values.
 
-1. Capture the current responses with a throwaway script outside the repo that reuses the app's
-   request constants, for example:
+1. Run the shape test once: `uv run pytest tests/functional/test_upstream_shape_functional.py -s`.
+   It logs in through `PESUAcademy` and compares the shape of PESU's login and profile responses
+   (every key path and its JSON type, never a value) with the fixture payloads. It fails naming each
+   field the models read that is missing or has changed type, and prints every other difference
+   (keys only in PESU's response or only in the payloads). That is usually enough to see the change
+   without handling any personal data; CI runs it on every pull request too.
+
+1. Only if you need a value's format, capture the current responses with a throwaway script outside
+   the repo that reuses the app's request constants, for example:
 
    ```python
    import asyncio
@@ -69,8 +76,9 @@ and the rules for values. The requests are in `app/pesu.py`; the response shapes
 1. Compare the shape with the models in `app/models/upstream.py`. Change the minimum: a URL, a form
    value, a field alias, a block. Keep the comments that say where each value was observed.
 
-1. Update the fixture payloads in `tests/unit/conftest.py` (`LOGIN_PAYLOAD`, `PROFILE_PAYLOAD`) to the
-   new shape, with invented values, and keep tests for each failure path.
+1. Update the fixture payloads in `tests/conftest.py` (`LOGIN_PAYLOAD`, `PROFILE_PAYLOAD`) to the
+   new shape, with invented values, and keep tests for each failure path. Run the shape test again:
+   it passes once the payloads match.
 
 ## B. Add, change or remove a profile field
 
@@ -82,7 +90,8 @@ when one is missed:
 1. `ProfileField` and `ProfileModel` in `app/models/profile.py`: same position in both, with title,
    description and example; the description becomes the Swagger docs.
 1. Both full-profile examples in `app/docs/authenticate.py`, and the README `ProfileObject` table.
-1. The fixture payloads and `FULL_PROFILE` in `tests/unit/conftest.py`.
+1. The fixture payloads and `FULL_PROFILE` in `tests/conftest.py`, with the type PESU sends the
+   field as; the shape test then checks the field against PESU's real response.
 1. A `TEST_*` variable named after the field in `.env.example`, `PROFILE_VARIABLES` in
    `tests/conftest.py` (and `INTEGER_FIELDS` if it is an integer), and the test job's `env` in
    `.github/workflows/ci_checks.yml`. A maintainer has to add the secret: say so in the PR.

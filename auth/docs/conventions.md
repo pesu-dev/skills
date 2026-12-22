@@ -29,6 +29,23 @@ Pre-commit runs ruff from `uv.lock` (`uv run --frozen ruff ...`), so it is the s
 and in CI. Run `uv run ruff check . && uv run ruff format --check .`, or let pre-commit fix things:
 `uv run pre-commit run --all-files`.
 
+## mypy (`[tool.mypy]` in `pyproject.toml`)
+
+mypy checks that the annotations are true, with the pydantic plugin. It is **strict** over `app/`,
+`scripts/` and `.github/scripts/`. `tests/` is checked too, but without asking for annotations
+(`check_untyped_defs`, and `strict_equality` off, since it reports only false errors there).
+`init_typed` types each model's `__init__` by its fields, so a wrongly typed argument is an error.
+It runs from `uv.lock` as a pre-commit hook, over the files set in `pyproject.toml` rather than the
+ones pre-commit passes; run it alone with `uv run --all-groups mypy` (the benchmark scripts it checks
+import the benchmark group's packages).
+
+- Fix the type, not the checker. A `# type: ignore[<code>]` names its error code and has a comment
+  saying why, as the one in `app/app.py` does.
+- In tests: send a deliberately invalid value through a model's `model_validate({...})` rather than
+  its typed constructor, assert an optional value (such as an error's `detail`) is not `None` before
+  looking inside it, and `cast` a stand-in to the type it replaces, as `fake_request()` in
+  `tests/unit/test_request_id.py` does.
+
 ## The `TYPE_CHECKING` trap with FastAPI
 
 FastAPI resolves dependency and route annotations at runtime with `get_type_hints()`. A name that
