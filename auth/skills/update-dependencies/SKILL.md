@@ -49,10 +49,11 @@ PR.
 
 Known sensitive points when upgrading:
 
-- **FastAPI/Starlette:** the OpenAPI override (`_openapi_without_phantom_validation_errors` and
-  `_restore_documented_examples`), exception middleware ordering, `HTTPException` handling for 404,
-  405 and unreadable bodies, `HTTPBearer(auto_error=False)`, `TestClient`. The OpenAPI, contract and
-  metrics tests catch most regressions.
+- **FastAPI/Starlette:** the OpenAPI override in `app/openapi.py`
+  (`_openapi_without_phantom_validation_errors` and `_restore_documented_examples`), exception
+  middleware ordering, `HTTPException` handling for 404, 405 and unreadable bodies,
+  `HTTPBearer(auto_error=False)`, `TestClient`. The OpenAPI, contract and metrics tests catch most
+  regressions.
 - **pydantic:** strict mode, alias behaviour, wrap validators (`app/models/upstream.py`) and error
   message text (the 400 message is built from it and some tests assert it).
 - **httpx2:** client lifecycle, multipart encoding (`files=`), redirect defaults and exception types.

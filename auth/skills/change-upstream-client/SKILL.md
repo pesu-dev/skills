@@ -78,8 +78,8 @@ upstream client" in `.agents/pesudev-skills/auth/docs/architecture.md`, the flow
 
 ## Testing each path
 
-For every path you touch, write a test that fails if the invariant breaks. Existing examples in
-`tests/unit/test_pesu.py` to copy:
+For every path you touch, write a test that fails if the invariant breaks. Existing examples to
+copy, in `tests/unit/test_pesu.py` unless another file is named:
 
 - `test_each_login_gets_its_own_client_and_closes_it`, `test_the_client_is_closed_when_the_login_fails`,
   `test_the_client_is_closed_when_the_profile_fails`: close on success and on each error.
@@ -93,13 +93,13 @@ For every path you touch, write a test that fails if the invariant breaks. Exist
 - `test_the_breakers_count_only_missing_responses_and_5xx_as_failures`,
   `test_an_ending_that_says_nothing_about_pesu_is_not_reported`,
   `test_an_open_circuit_sends_nothing_and_opens_no_client`, `test_the_bulkhead_caps_concurrent_logins`
-  and `test_logins_waiting_for_a_slot_are_turned_away_once_the_circuit_opens`: the breakers and the
-  bulkhead through `PESUAcademy`.
+  and `test_logins_waiting_for_a_slot_are_turned_away_once_the_circuit_opens`, in
+  `tests/unit/test_pesu_resilience.py`: the breakers and the bulkhead through `PESUAcademy`.
 - `test_profile_calls_failing_together_open_only_the_profile_circuit`,
   `test_profile_failures_open_its_circuit_while_the_logins_between_them_succeed`,
   `test_a_login_without_the_profile_leaves_the_profile_circuit_alone`,
   `test_profile_logins_waiting_for_a_slot_are_turned_away_once_the_profile_circuit_opens` and
-  `test_each_gauge_follows_its_own_breaker`: each call's breaker on its own.
+  `test_each_gauge_follows_its_own_breaker`, in the same file: each call's breaker on its own.
 - `tests/unit/test_resilience.py`: the breaker and the bulkhead on their own, on the `clock` fixture.
 
 Technique: the `upstream` fixture (patches `post`) or the `wire` fixture (a real client on a mock

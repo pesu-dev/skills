@@ -23,10 +23,12 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 | What metrics exist?                          | `FAMILIES` in `app/metrics/collector.py`; `docs/metrics.md`                                                                      |
 | Where is a metric recorded?                  | `rg -n "<CONSTANT_NAME>" app`                                                                                                    |
 | What do Swagger and the Explorer show?       | `app/docs/<route>.py`, route decorators in `app/app.py`; the Explorer is `app/templates/playground.html` (`change-api-explorer`) |
+| Why does Swagger show no validation 422s?    | `install_openapi` in `app/openapi.py`, which drops FastAPI's own 422s and keeps the documented examples as written               |
 | How are tests run in CI?                     | The *Test suite & coverage* job in `.github/workflows/ci_checks.yml`, `scripts/run_tests.py`                                     |
 | What does CI check?                          | `.github/workflows/ci_checks.yml`, `.agents/pesudev-skills/auth/docs/ci-cd.md`                                                   |
 | Where do Copilot's custom agents come from?  | Generated into `.github/agents/` from `.agents/pesudev-skills/auth/agents/` by `scripts/sync_agents.py`                          |
 | How is the image built?                      | `Dockerfile`                                                                                                                     |
+| How is the app started?                      | `main()` in `app/cli.py`, which `python -m app.app` runs; the flags in `build_arg_parser()`                                      |
 | Contribution rules                           | `.github/CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`                                                                    |
 | How to develop, test and deploy (for humans) | `docs/` (`development.md`, `testing.md`, `deployment.md`)                                                                        |
 
@@ -52,18 +54,20 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
   `tests/unit/test_authenticate_flow.py`, `tests/unit/test_pesu.py`, `tests/integration/test_app_integration.py`.
 - **PESU Academy and the profile:** `.agents/pesudev-skills/auth/docs/upstream.md` → `app/pesu.py`
   (`_login`, `_fetch_profile`, `_build_profile`) → `app/models/upstream.py` → the payload fixtures in
-  `tests/conftest.py` → `tests/unit/test_pesu.py` → `tests/functional/`.
+  `tests/conftest.py` → `tests/unit/test_pesu_profile.py` and `tests/unit/test_pesu.py` →
+  `tests/functional/`.
 - **Metrics:** `docs/metrics.md` and `.agents/pesudev-skills/auth/docs/metrics.md` → `app/metrics/collector.py` → the recording site → `app/models/metrics.py`
   → `app/docs/metrics.py` → `tests/unit/test_metrics_*.py`.
 - **Errors:** `app/exceptions/` → handlers in `app/app.py` → `tests/unit/test_app_unit.py`,
   `tests/unit/test_authenticate_flow.py`.
 - **Concurrency/lifecycle:** `.agents/pesudev-skills/auth/docs/architecture.md` (the upstream client) → `app/pesu.py` top to bottom →
-  the `*closed*`, `*cancel*` and `*concurrent*` tests in `tests/unit/test_pesu.py`.
+  the `*closed*`, `*cancel*` and `*concurrent*` tests in `tests/unit/test_pesu.py` and
+  `tests/unit/test_pesu_resilience.py`.
 - **Rate limits, the breakers and the bulkhead:** "Rate limits" and "Calls to PESU Academy" in the
   repository's `docs/architecture.md` → `app/ratelimit.py` → `authenticate` in `app/app.py` →
   `app/resilience.py` → `PESUAcademy.authenticate` → `tests/unit/test_ratelimit.py`,
-  `tests/unit/test_resilience.py`, the breaker tests in `tests/unit/test_pesu.py`, and the limit
-  tests in `tests/unit/test_authenticate_flow.py`.
+  `tests/unit/test_resilience.py`, `tests/unit/test_pesu_resilience.py`, and the limit tests in
+  `tests/unit/test_authenticate_flow.py`.
 
 ## Checking your understanding
 
