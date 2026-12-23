@@ -23,7 +23,7 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 | What metrics exist?                          | `FAMILIES` in `app/metrics/collector.py`; `docs/metrics.md`                                                                      |
 | Where is a metric recorded?                  | `rg -n "<CONSTANT_NAME>" app`                                                                                                    |
 | What do Swagger and the Explorer show?       | `app/docs/<route>.py`, route decorators in `app/app.py`; the Explorer is `app/templates/playground.html` (`change-api-explorer`) |
-| Why does Swagger show no validation 422s?    | `install_openapi` in `app/openapi.py`, which drops FastAPI's own 422s and keeps the documented examples as written               |
+| How is the OpenAPI schema customised?        | `install_openapi` in `app/openapi.py`: FastAPI's own 422s dropped, and the documented examples put back as written               |
 | How are tests run in CI?                     | The *Test suite & coverage* job in `.github/workflows/ci_checks.yml`, `scripts/run_tests.py`                                     |
 | What does CI check?                          | `.github/workflows/ci_checks.yml`, `.agents/pesudev-skills/auth/docs/ci-cd.md`                                                   |
 | Where do Copilot's custom agents come from?  | Generated into `.github/agents/` from `.agents/pesudev-skills/auth/agents/` by `scripts/sync_agents.py`                          |
@@ -51,7 +51,8 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
 
 - **Any `/authenticate` change:** `app/models/request.py` → `app/app.py::authenticate` →
   `app/pesu.py::authenticate` → `app/models/response.py` → `app/docs/authenticate.py` → tests
-  `tests/unit/test_authenticate_flow.py`, `tests/unit/test_pesu.py`, `tests/integration/test_app_integration.py`.
+  `tests/unit/test_authenticate_flow.py`, `tests/unit/test_pesu.py`,
+  `tests/unit/test_pesu_profile.py`, `tests/integration/test_app_integration.py`.
 - **PESU Academy and the profile:** `.agents/pesudev-skills/auth/docs/upstream.md` → `app/pesu.py`
   (`_login`, `_fetch_profile`, `_build_profile`) → `app/models/upstream.py` → the payload fixtures in
   `tests/conftest.py` → `tests/unit/test_pesu_profile.py` and `tests/unit/test_pesu.py` →

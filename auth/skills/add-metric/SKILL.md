@@ -66,8 +66,8 @@ the model is strict. Import the constant at the top of the file with the others.
 
 ## 6. Tests
 
-- The recording path: assert the exact series after the action, using a fresh collector
-  (`MetricsCollector(clock=lambda: 1000.0)` injected into `PESUAcademy`, or
+- The recording path: assert the exact series after the action, using a fresh collector (the
+  `collector` fixture, injected into `PESUAcademy` as the `pesu` fixture does, or
   `monkeypatch.setattr("app.app.metrics", MetricsCollector())` for the app). See
   `tests/unit/test_metrics_instrumentation.py` and `tests/unit/test_metrics_endpoints.py`.
 - Update the key set in `tests/unit/test_metrics_endpoints.py::test_json_format_shape`.
