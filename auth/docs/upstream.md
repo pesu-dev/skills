@@ -8,9 +8,9 @@ The requests are in `app/pesu.py`; the response shapes are pydantic models in
 
 ## The flow
 
-Before either call, the request has passed the route's rate limits, the circuit breaker and a slot
-in the bulkhead (`.agents/pesudev-skills/auth/docs/architecture.md`, "The upstream client"); a
-request any of them turns away sends PESU nothing.
+Before either call, the request has passed the route's rate limits, the circuit breakers and a
+slot in the bulkhead (`.agents/pesudev-skills/auth/docs/architecture.md`, "The upstream client");
+a request any of them turns away sends PESU nothing.
 
 At most two calls per `/authenticate` request, both multipart `POST`s (`files=_multipart(form)`, not
 `data=`) carrying `X-Client-Type: MOBILE`:
@@ -36,16 +36,18 @@ wait for a slot are set against those numbers.
 
 ## When PESU Academy is failing
 
-`_upstream_call` reports each call's outcome to the circuit breaker (`app/resilience.py`). No
-response (a timeout or a connection failure) or a `5xx` is a failure; any other response, a `401`
-and PESU's error envelope in an HTTP 200 included, is PESU answering. After 5 failures in a row the
-circuit opens: for 30 seconds every login gets a `503` (`UpstreamUnavailableError`) at once and
-nothing is sent to PESU, then one login is let through as a trial, whose outcome closes the circuit
-or opens it for another 30 seconds. Nothing probes PESU in the background. The login and the profile
-call share one count, and every successful login resets it, so while only the profile call fails the
-circuit seldom opens: each login with a profile waits out the timeout and gets a 502. It opens only
-when five profile calls fail with no successful login between them, as when several logins with a
-profile run at once, and then it turns away logins without a profile too (pesu-dev/auth#273).
+`_upstream_call` reports each call's outcome to that call's circuit breaker (`app/resilience.py`):
+the login and the profile call each have one, with its own count, so a successful login does not
+reset the profile call's. No response (a timeout or a connection failure) or a `5xx` is a failure;
+any other response, a `401` and PESU's error envelope in an HTTP 200 included, is PESU answering.
+After 5 failures of one call in a row its circuit opens for 30 seconds, and that call is not sent
+to PESU. While the login's is open, every login gets a `503` (`UpstreamUnavailableError`) at once.
+While the profile call's is open, every login with the profile gets a `503`
+(`ProfileUnavailableError`) at once, before its login is sent, and logins without the profile
+carry on. After the cool-down one login (one with the profile, for the profile call's circuit) is
+let through as a trial, whose outcome closes the circuit or opens it for another 30 seconds.
+Nothing probes PESU in the background. Before pesu-auth 5.25.0 the two calls shared one breaker
+(pesu-dev/auth#273).
 
 ## Reading the profile
 
@@ -95,9 +97,10 @@ Signals, in the order they usually appear:
 - `UpstreamError` or `ProfileFetchError` rising in `errors_total{type}` (502s), with
   `upstream_responses_total{status}` showing what PESU answered.
 - `upstream_requests_total{outcome="error"}` rising: PESU is down, slow or blocking us; nothing in
-  our code changed. Once 5 calls fail in a row, `upstream_circuit_state` reads `2` and
-  `UpstreamUnavailableError` appears in `errors_total{type}`; the gauge stays at `2` after the
-  cool-down until the next request becomes the trial.
+  our code changed. Once 5 calls of one operation fail in a row, `upstream_circuit_state` for that
+  operation reads `2`, and `UpstreamUnavailableError` (`login`) or `ProfileUnavailableError`
+  (`profile_fetch`) appears in `errors_total{type}`; the gauge stays at `2` after the cool-down
+  until the next request that asks that breaker becomes the trial.
 - Every login failing with 401 while the credentials are right: the login form or URL changed.
 - The live tests failing on a field comparison: they compare every field with the account's `TEST_*`
   value, so a mismatch after a PESU app release usually means their API changed.

@@ -32,7 +32,7 @@ curl -s localhost:5000/health                                             # {"st
 curl -sI localhost:5000/health                                            # HEAD 200, with the security headers
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" localhost:5000/readme   # 308 https://github.com/pesu-dev/auth
 curl -s localhost:5000/metrics | head -5                                  # Prometheus text
-curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep upstreamCircuitState   # 0: closed
+curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A2 upstreamCircuitState   # login and profile_fetch 0: closed
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | head -20
 curl -s "localhost:5000/metrics?fmt=xml"                                  # 400, standard error body
 curl -s localhost:5000/nope                                               # 404, standard error body

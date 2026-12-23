@@ -39,8 +39,9 @@ fewer.
 Then switch to your branch, restart the server, and repeat with `--tag change`. Compare success rate,
 mean and median latency, the tail (max) and throughput. Also read `/metrics?fmt=json` after each run:
 `upstream.<operation>.latency.averageSeconds` separates PESU's latency from ours, and
-`httpClients` created minus closed must be back to 0 at rest, and `upstreamCircuitState` must be
-`0` (a `2` means PESU failed 5 calls in a row during the run, and the numbers are not usable).
+`httpClients` created minus closed must be back to 0 at rest, and both keys of
+`upstreamCircuitState` must be `0` (a `2` means PESU failed 5 logins or 5 profile calls in a row
+during the run, and the numbers are not usable).
 
 Useful flags (`--help` on each script for all): `--host` (default `http://localhost:5000`),
 `--route authenticate|health|readme`, `--timeout`, `--output-dir`, `--output`, `--verbose`.

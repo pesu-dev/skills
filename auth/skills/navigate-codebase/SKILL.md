@@ -59,7 +59,7 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
   `tests/unit/test_authenticate_flow.py`.
 - **Concurrency/lifecycle:** `.agents/pesudev-skills/auth/docs/architecture.md` (the upstream client) → `app/pesu.py` top to bottom →
   the `*closed*`, `*cancel*` and `*concurrent*` tests in `tests/unit/test_pesu.py`.
-- **Rate limits, the breaker and the bulkhead:** "Rate limits" and "Calls to PESU Academy" in the
+- **Rate limits, the breakers and the bulkhead:** "Rate limits" and "Calls to PESU Academy" in the
   repository's `docs/architecture.md` → `app/ratelimit.py` → `authenticate` in `app/app.py` →
   `app/resilience.py` → `PESUAcademy.authenticate` → `tests/unit/test_ratelimit.py`,
   `tests/unit/test_resilience.py`, the breaker tests in `tests/unit/test_pesu.py`, and the limit

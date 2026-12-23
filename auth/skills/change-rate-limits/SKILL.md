@@ -10,7 +10,7 @@ through pesu-auth as fast as PESU answers, and PESU could block the one address 
 from (pesu-dev/auth#190). Read "Rate limits" and "Finding the client's address" in the repository's
 `docs/architecture.md`, the README's "Rate limits" section, and the comments in `app/ratelimit.py`
 before editing. Values a deployment can change are settings (`add-configuration`); the circuit
-breaker and the bulkhead are in `change-upstream-client`.
+breakers and the bulkhead are in `change-upstream-client`.
 
 ## Where things are
 

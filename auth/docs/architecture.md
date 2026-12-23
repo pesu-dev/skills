@@ -10,8 +10,8 @@ step with the code: read that first, then the section here for the code you are 
 A stateless FastAPI service that checks PESU credentials by signing in to PESU Academy, through the
 API its mobile app uses, on the caller's behalf, and optionally returns the student's profile. It
 stores nothing. PESU Academy is its **only** dependency: no database, cache server or queue. Every
-counter, the rate limits' counts and the circuit breaker's state live in process memory, and a
-restart loses them.
+counter, the rate limits' counts and the circuit breakers' states live in process memory, and
+a restart loses them.
 
 Deployed on Render (free tier, Singapore) as a single uvicorn worker: production at
 `https://pesuauth.onrender.com`, staging at `https://pesuauth-dev.onrender.com`.
@@ -34,7 +34,7 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | `app/exceptions/authentication.py`      | `AuthenticationError` 401, `UpstreamError` 502, `ProfileFetchError` 502, `ProfileParseError` 422                      |
 | `app/exceptions/request.py`             | `RequestBodyParseError` 400, `RouteNotFoundError` 404, `MethodNotAllowedError` 405                                    |
 | `app/exceptions/metrics.py`             | `MetricsAuthorizationError` 401 with `WWW-Authenticate: Bearer`                                                       |
-| `app/exceptions/limits.py`              | `RateLimitError` 429, `UpstreamUnavailableError` 503, `ServerBusyError` 503, each with `Retry-After`                  |
+| `app/exceptions/limits.py`              | `RateLimitError` 429; `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` 503; all `Retry-After` |
 | `app/metrics/`                          | `collector.py` (`MetricFamily`, `FAMILIES`, `MetricsCollector`), `middleware.py`, `prometheus.py`, `auth.py`          |
 | `app/docs/*.py`                         | `ApiDocs` request and response examples per route, fed to the route decorators                                        |
 | `app/templates/playground.html`         | The API Explorer at `/`: one self-contained file, no build step                                                       |
@@ -48,17 +48,17 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 ## Module singletons and patch points
 
 `app/app.py` creates `metrics = MetricsCollector()`, `pesu_academy = PESUAcademy(metrics)` (which
-holds the circuit breaker and the bulkhead as `_breaker` and `_bulkhead`), and the two rate limiters,
-`ip_rate_limiter` and `username_failure_limiter`. Nothing else creates them; importing `app.metrics`
-has no side effects. Tests swap them with
+holds a circuit breaker for each call, `_login_breaker` and `_profile_breaker`, and the bulkhead,
+`_bulkhead`), and the two rate limiters, `ip_rate_limiter` and `username_failure_limiter`. Nothing
+else creates them; importing `app.metrics` has no side effects. Tests swap them with
 `monkeypatch.setattr("app.app.metrics", ...)` and `patch("app.app.pesu_academy....")`, which works
 because the middleware, handlers and routes look them up on the module at call time. Keep it that
 way: never capture the singletons in a closure or default argument. The same goes for
 `app.metrics.auth.METRICS_TOKEN`, which `require_metrics_token` reads at call time, for
 `app.ratelimit.TRUSTED_PROXIES`, which `client_ip` reads at call time, and for
 `app.pesu.httpx2.AsyncClient`, which the `wire` and `upstream` test fixtures replace. The autouse
-`_fresh_limits` fixture (`tests/conftest.py`) gives every test limiters that are turned off and a
-new breaker and bulkhead, since all four would otherwise carry state from one test to the next.
+`_fresh_limits` fixture (`tests/conftest.py`) gives every test limiters that are turned off, new
+breakers and a new bulkhead, since all five would otherwise carry state from one test to the next.
 
 ## The upstream client
 
@@ -73,22 +73,33 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   abandon it, and `_aclose_client` logs and counts a failing close
   (`http_clients_total{event="close_failed"}`) instead of letting it replace the original error.
   `created - closed` in `http_clients_total` is **0** at rest.
-- **Nothing reaches PESU Academy without passing the limits, the breaker and a slot.** The route
-  checks the [rate limits](#rate-limits-the-circuit-breaker-and-the-bulkhead) first. Then
-  `PESUAcademy.authenticate` enters `self._breaker.admit(username)` (an open circuit answers a 503 at
-  once), takes a slot with `self._bulkhead.permit(username)` (a 503 if none frees up within 5
-  seconds), and calls the check `admit` yielded once more, because the circuit can open while a
-  login waits for its slot. The slot is held until the client is closed, so it caps open
-  connections, not just logins.
-- **Every call is measured, and reported to the breaker.** Each request to PESU Academy runs inside
-  `_upstream_call(self._metrics, "<operation>", self._breaker)`, with the response appended to the
-  yielded sink. It is the only place that tells the breaker how a call went: no response
-  (`httpx2.HTTPError`) or a `5xx` is a failure; any other response, a `401` and PESU's error envelope
-  in an HTTP 200 included, is a success; cancellation and our own exceptions record nothing. It
-  records `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
+- **Nothing reaches PESU Academy without passing the limits, the breakers and a slot.** The route
+  checks the [rate limits](#rate-limits-the-circuit-breakers-and-the-bulkhead) first. Each call to
+  PESU has its own circuit breaker. `PESUAcademy.authenticate` enters
+  `self._login_breaker.admit(username)` and, only for a login with the profile,
+  `self._profile_breaker.admit(username)`. An open circuit answers a 503 at once:
+  `UpstreamUnavailableError` for the login's, `ProfileUnavailableError` for the profile's, so a
+  login whose profile would be refused is turned away before its login is sent. `authenticate`
+  then takes a slot with `self._bulkhead.permit(username)` (a 503 if none frees up within 5
+  seconds), and calls the checks `admit` yielded once more, because a circuit can open while a
+  login waits for its slot. With both circuits open, the login's 503 is the answer. A login
+  without the profile never asks the profile's breaker, so it is neither turned away by it nor
+  taken as its trial. The slot is held until the client is closed, so it caps open connections,
+  not just logins.
+- **Every call is measured, and reported to its breaker.** Each request to PESU Academy runs inside
+  `_upstream_call(self._metrics, "<operation>", <breaker>)`, with that call's breaker
+  (`self._login_breaker` or `self._profile_breaker`) and the response appended to the yielded sink.
+  It is the only place that tells a breaker how its call went: no response (`httpx2.HTTPError`)
+  or a `5xx` is a failure; any other response, a `401` and PESU's error envelope in an HTTP 200
+  included, is a success; cancellation and our own exceptions record nothing. It records
+  `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
   `upstream_latency_seconds{operation}` and, when a response exists,
-  `upstream_responses_total{operation,status}`. The operations are `login` and `profile_fetch`; a new
-  one needs the updates listed in `.agents/pesudev-skills/auth/docs/metrics.md`.
+  `upstream_responses_total{operation,status}`. The operations are `login` and `profile_fetch`, the
+  members of `UpstreamOperation` (`app/metrics/collector.py`). A new one is added there, which also
+  seeds its `upstream_circuit_state` series. It gets its own breaker: made by
+  `PESUAcademy._new_breaker`, with an entry in `_UNAVAILABLE_ERRORS`, and replaced for every test
+  by `_fresh_limits` (`tests/conftest.py`). The metrics examples in `app/docs/metrics.py` and the
+  repository's `docs/metrics.md` gain it too.
 - **Responses are parsed into declared fields only.** `app/models/upstream.py` declares just what
   the service returns, so the rest of PESU's response (photos, addresses, parents' details, marks)
   never reaches a log, an exception or a repr. `LoginResponse.access_token` has `repr=False`.
@@ -112,7 +123,7 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   matching the path), 400 `RequestBodyParseError` (a body FastAPI cannot read at all). So every error
   has the standard body and is counted under its own class.
 - `headers` on the exception go straight to the response (the metrics 401, the 405, and the
-  `Retry-After` of the 429 and the two 503s use it).
+  `Retry-After` of the 429 and the 503s use it).
 - Each handler increments `errors_total{type=<exception class>}` exactly once. The middleware counts
   the status separately, so one failed request produces one error sample and one status sample.
 
@@ -170,19 +181,21 @@ The schema is cached on `app.openapi_schema`. Tests reset it with `app.openapi_s
 
 ## Scaling limits to keep in mind
 
-`MetricsCollector`, the rate limiters, the circuit breaker and the bulkhead are deliberately
+`MetricsCollector`, the rate limiters, the circuit breakers and the bulkhead are deliberately
 unsynchronised: correct on one event loop, because none of them awaits between reading and writing
 its state, and wrong on a free-threaded build. Under `uvicorn --workers > 1` each process would keep
-its own counters, its own breaker and its own limits, so every limit would be as many times looser
-as there are workers. Anything that introduces multiple workers or threads must revisit all of them.
+its own counters, its own breakers and its own limits, so every limit would be as many times
+looser as there are workers. Anything that introduces multiple workers or threads must revisit
+all of them.
 
-## Rate limits, the circuit breaker and the bulkhead
+## Rate limits, the circuit breakers and the bulkhead
 
 What they do, their defaults and how the client's address is found are in the repository's
 `docs/architecture.md` ("How a request is handled", "Calls to PESU Academy", "Rate limits",
 "Finding the client's address"); the README's "Rate limits" section is what callers are told. The
 order of checks for a `/authenticate` request is: validation (400), the client's limit, the
-username's failed logins (both 429), the circuit breaker (503), a bulkhead slot (503), the breaker
-again, then PESU Academy. None of them calls PESU, and none of them holds any user data except the
-limiters' keys (client addresses and casefolded usernames). Change the limits with the
-`change-rate-limits` skill and the breaker or bulkhead with `change-upstream-client`.
+username's failed logins (both 429), the login's circuit breaker and, for a login with the profile,
+the profile's (503), a bulkhead slot (503), those breakers again, then PESU Academy. None of them
+calls PESU, and none of them holds any user data except the limiters' keys (client addresses and
+casefolded usernames). Change the limits with the `change-rate-limits` skill and the breakers or
+the bulkhead with `change-upstream-client`.
