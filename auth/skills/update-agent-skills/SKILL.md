@@ -24,10 +24,13 @@ write it after the change it describes has merged, not alongside.
 ## 1. Find what is stale
 
 ```bash
-git fetch origin
-git log --oneline <last-commit-the-material-matched>..origin/dev    # the changes since
-grep -rn "<old name>" .agents/pesudev-skills/auth/ .agents/pesudev-skills/README.md
+gh pr diff <n> --repo pesu-dev/auth                                    # what the merged change did
+git -C .agents/pesudev-skills fetch origin main                       # the material as it is now
+git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- auth README.md
 ```
+
+The submodule may be pinned behind pesu-dev/skills' `main`, so search `main` itself: `git grep`
+reads the fetched commit without checking it out, and pesu-auth's working tree does not change.
 
 Search for every name the change renamed, removed or redefined: files, functions, classes, tests,
 settings and flags, metric families and their labels, error classes and messages, status codes. Then
@@ -42,7 +45,7 @@ roles' bodies, the tables in `AGENTS.md`, and the rows of
 ```bash
 git clone https://github.com/pesu-dev/skills.git /path/outside/the/repo/skills
 cd /path/outside/the/repo/skills
-git switch -c docs/auth-<slug> origin/main
+git fetch origin && git switch -c docs/auth-<slug> origin/main
 ```
 
 Start from `origin/main` in a clone with no one else's work in it. Paths there start at that
@@ -52,7 +55,8 @@ repository's root (`auth/skills/<name>/SKILL.md`, `auth/docs/<name>.md`, `auth/a
 own docs.
 
 - **Wrap prose by hand at 100 columns.** mdformat keeps lines as written, so nothing else will:
-  `grep -n '.\{101,\}' <files>` lists the long ones, and only tables, code and links may stay.
+  `git diff -U0 origin/main -- '*.md' | grep '^+.\{101,\}'` lists the long lines you added, and only
+  tables, code and links among them may stay.
 - **Keep table cells within their column.** mdformat pads every cell to the widest in its column, so
   one wider cell rewrites every row of the table. Reword to fit, or let it re-pad and say so in the
   PR.
@@ -83,7 +87,7 @@ Then read every changed file once more, whole, against the code it describes.
 cd /path/to/auth                                        # on dev, nothing uncommitted
 git -C .agents/pesudev-skills fetch origin docs/auth-<slug>
 git -C .agents/pesudev-skills checkout FETCH_HEAD
-uv run python scripts/sync_agents.py --check            # fails if a role's frontmatter changed: see section 6
+uv run python scripts/sync_agents.py --check            # fails when the roles' frontmatter changed: section 6
 SKIP=pytest uv run pre-commit run --all-files           # SKIP=pytest: the hook would make live PESU logins
 uv run pytest tests/unit -q
 git submodule update .agents/pesudev-skills             # back to the pinned commit
@@ -117,7 +121,7 @@ git fetch origin && git switch -c chore/update-agent-skills origin/dev
 git -C .agents/pesudev-skills fetch origin main
 git -C .agents/pesudev-skills checkout <merged-commit>
 git add .agents/pesudev-skills
-uv run python scripts/sync_agents.py                    # rewrites .github/agents/ only if a role's frontmatter changed
+uv run python scripts/sync_agents.py                    # changes .github/agents/ only if the roles' frontmatter did
 git add .github/agents
 git commit -m "chore: update the agent skills to pesu-dev/skills <short-sha>"
 ```

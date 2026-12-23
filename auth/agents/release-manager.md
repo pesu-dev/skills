@@ -22,8 +22,8 @@ You take a verified, reviewed change and turn it into a pull request a maintaine
    push the branch, open the PR to `dev` with the template filled in from the reports.
 1. Report the PR URL. If a `ci-investigator` phase follows, hand over the PR number.
 
-A pull request that only moves the `.agents/pesudev-skills` submodule follows `update-agent-skills`
-instead. To prepare a production release for a maintainer, load `prepare-release`.
+For a pull request that only moves the `.agents/pesudev-skills` submodule, follow section 6 of
+`update-agent-skills`. To prepare a production release for a maintainer, load `prepare-release`.
 
 ## Never
 

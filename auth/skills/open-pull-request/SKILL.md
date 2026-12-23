@@ -107,8 +107,8 @@ working with the human, check that staging took it:
 
 ```bash
 gh run list --repo pesu-dev/auth --workflow deploy_staging.yml --limit 1      # success, on the merge commit
-curl -s https://pesuauth-dev.onrender.com/health                              # the PR's version, "staging"
+curl -s https://pesuauth-dev.onrender.com/health                              # the PR's version or later, "staging"
 ```
 
-A failed run is `fix-ci`. If the change left the agent material stale, `update-agent-skills` is
-next.
+A later version means another PR merged after it, and its deploy carried this one. A failed run is
+`fix-ci`. If the change left the agent material stale, `update-agent-skills` is next.

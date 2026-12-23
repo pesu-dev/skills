@@ -7,11 +7,12 @@ describes (pesu-dev/auth, at dev). Every inline code span in <project>/**/*.md o
 and three kinds of span are checked:
 
 - a path (`app/pesu.py`, `tests/unit/`, `.agents/pesudev-skills/auth/docs/testing.md`) exists in the
-  checkout, or in this repository for a path into the submodule;
+  checkout, or in this repository: a path into the submodule, or one from this repository's root such as
+  `auth/AGENTS.md`;
 - a test name (`test_wrong_password_is_a_401_with_the_standard_body`) is defined under the checkout's
   tests/;
 - a code name (`_upstream_call`, `PESUAcademy`, `PESU_AUTH_IP_RATE_LIMIT`, `upstreamCircuitState`) appears
-  in a file the checkout tracks, as written or, for a camelCase name, in snake_case.
+  as a whole word in a file the checkout tracks, as written or, for a camelCase name, in snake_case.
 
 A span with a placeholder (`<name>`), a wildcard, an ellipsis or a space is an example and is not checked,
 nor is a plain word. What the checks would flag on purpose, such as an example test name or a file in
@@ -29,14 +30,28 @@ ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST = Path(__file__).with_name("check_references.allow")
 
 SPAN = re.compile(r"(?<!`)`([^`]+)`(?!`)")
-FENCE = re.compile(r"^\s*(```|~~~)")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE)
 TEST_NAME = re.compile(r"test_\w+")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 CODE = re.compile(r"[A-Za-z_][\w.]*")
 LINE_SUFFIX = re.compile(r":\d+(?:-\d+)?$")
 EXAMPLE = re.compile(r"[<>*{}$…\s|]|\.\.\.|://")
-FILE_SUFFIXES = {".py", ".md", ".yml", ".yaml", ".toml", ".html", ".json", ".txt", ".lock", ".cfg", ".ini", ".sh"}
+FILE_SUFFIXES = {
+    ".py",
+    ".md",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".html",
+    ".json",
+    ".txt",
+    ".lock",
+    ".cfg",
+    ".ini",
+    ".sh",
+    ".example",
+}
 SUBMODULE = ".agents/pesudev-skills"
 # The checkout's .github/agents/ is generated from this repository's roles, so a name found only there
 # proves nothing about the project
@@ -54,15 +69,16 @@ def git_files(repository: Path, *options: str) -> list[tuple[str, str]]:
         list[tuple[str, str]]: (mode, path) pairs, paths relative to the repository with forward slashes;
         the mode is empty for an untracked file.
     """
+    # -z: paths unquoted and NUL-separated, whatever characters they contain
     listing = subprocess.run(
-        ["git", "-C", str(repository), "ls-files", *options], check=True, capture_output=True, text=True
+        ["git", "-C", str(repository), "ls-files", "-z", *options], check=True, capture_output=True, text=True
     ).stdout
     entries = []
-    for line in listing.splitlines():
-        if "\t" in line:
-            mode, path = line.split(" ", 1)[0], line.split("\t", 1)[1]
+    for entry in filter(None, listing.split("\0")):
+        if "\t" in entry:
+            mode, path = entry.split(" ", 1)[0], entry.split("\t", 1)[1]
         else:
-            mode, path = "", line
+            mode, path = "", entry
         entries.append((mode, path))
     return entries
 
@@ -112,22 +128,37 @@ def is_code_name(word: str) -> bool:
 def code_spans(path: Path) -> Iterator[tuple[int, str]]:
     """Yield the inline code spans of a Markdown file, leaving out code blocks.
 
+    A code block ends only at a fence of its own character that is at least as long, so a ```` block
+    showing a ``` block is skipped whole. A span never runs past a blank line, so one stray backtick
+    cannot pair up the rest of the file.
+
     Args:
         path (Path): The Markdown file.
 
     Yields:
         tuple[int, str]: The line the span starts on, and its text.
     """
-    prose, in_block = [], False
+    lines, fence = [], ""
     for line in path.read_text(encoding="utf-8").splitlines():
-        if FENCE.match(line):
-            in_block = not in_block
+        match = FENCE.match(line)
+        if not fence and match:
+            fence = match.group(1)
+            line = ""
+        elif fence:
+            marker = match.group(1) if match else ""
+            if marker[:1] == fence[0] and len(marker) >= len(fence) and not match.group(2).strip():
+                fence = ""
             line = ""
         # Blanked rather than dropped, so that line numbers still count from the top of the file
-        prose.append("" if in_block else line)
-    text = "\n".join(prose)
-    for match in SPAN.finditer(text):
-        yield text.count("\n", 0, match.start()) + 1, match.group(1).strip()
+        lines.append(line)
+    start = 0
+    for number, line in enumerate([*lines, ""], start=1):
+        if line.strip():
+            continue
+        paragraph = "\n".join(lines[start : number - 1])
+        for match in SPAN.finditer(paragraph):
+            yield start + paragraph.count("\n", 0, match.start()) + 1, match.group(1).strip()
+        start = number
 
 
 class Checker:
@@ -148,7 +179,8 @@ class Checker:
         self.basenames = {Path(path).name for path in files}
         texts = []
         for mode, path in tracked:
-            if mode in {"160000", "120000"} or path.startswith(GENERATED):
+            # An untracked link has no mode, so links are also caught on disk
+            if mode in {"160000", "120000"} or path.startswith(GENERATED) or (checkout / path).is_symlink():
                 continue
             try:
                 texts.append((checkout / path).read_text(encoding="utf-8"))
@@ -217,7 +249,7 @@ class Checker:
         """Check that a path exists where it points.
 
         Args:
-            text (str): A path, from the project repository's root or, for the submodule's own files, this one's.
+            text (str): A path from the project repository's root, into its submodule, or from this one's root.
 
         Returns:
             tuple[str, str] | None: The path and what is wrong with it, or None.
@@ -280,7 +312,14 @@ def main(argv: list[str]) -> int:
         print(__doc__.split("\n\n", 2)[1], file=sys.stderr)
         return 2
     project, checkout = argv[0], Path(argv[1])
-    checker = Checker(project, checkout)
+    if not (ROOT / project / "AGENTS.md").is_file():
+        print(f"{project}/AGENTS.md does not exist: {project} is no project folder here.", file=sys.stderr)
+        return 2
+    try:
+        checker = Checker(project, checkout)
+    except subprocess.CalledProcessError as error:
+        print(f"{checkout} is not a clone of the project's repository: {error.stderr.strip()}", file=sys.stderr)
+        return 2
     allowed = read_allowlist(project)
     used, failures = set(), []
     for markdown in sorted((ROOT / project).rglob("*.md")):
@@ -306,8 +345,8 @@ def main(argv: list[str]) -> int:
         return 1
     counts = checker.checked
     print(
-        f"{project}/ cites {counts['path']} paths, {counts['test']} test names and {counts['name']} code names,"
-        f" and every one resolves in {checkout}."
+        f"{project}/ refers {counts['path']} times to a path, {counts['test']} to a test and {counts['name']} to a"
+        f" code name, and every one resolves in {checkout}."
     )
     return 0
 

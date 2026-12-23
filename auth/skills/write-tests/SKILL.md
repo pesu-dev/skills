@@ -156,8 +156,8 @@ fails:
 | A value returned, raised or recorded                              | Returning, raising or recording another (the other error class) |
 | Cleanup on a path (a client closed, a slot released, state reset) | Skipping it on that path                                        |
 
-1. Stage the real change (`git add`), so that `git checkout -- <file>` undoes only a mutation.
-1. Make one mutation in `app/`, and run the tests that should catch it:
+1. Stage or commit the real change, so that `git checkout -- <file>` undoes only a mutation.
+1. Make one mutation in the code under test, and run the tests that should catch it:
    `uv run pytest tests/unit -q -x`. A mutation can turn a wait into a hang (a trial never let
    through, a slot never released): a hung test has caught it, but stop the run, and bound that
    test's wait (`async with asyncio.timeout(5):`), so that a real regression fails CI instead of
@@ -165,7 +165,7 @@ fails:
 1. Undo it with `git checkout -- <file>`; `git diff` must be empty before the next one. Never
    commit a mutation.
 1. A mutation that every test survives is a missing test: write it, see it fail on the mutation,
-   then undo the mutation.
+   then undo the mutation and see it pass. Stage the new test before the next mutation.
 
 List each mutation and the test that caught it under "How Has This Been Tested?" in the PR.
 

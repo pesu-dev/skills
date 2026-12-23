@@ -83,4 +83,5 @@ labels that exist can be applied (`gh label list --repo pesu-dev/auth`).
 ## Output
 
 Problem statement, type, breaking yes/no, reproduction (or why not), acceptance criteria, suggested
-labels, and the next skill to load.
+labels, and the next skill to load; or, for an issue that is already done, the evidence and the
+draft closing comment.

@@ -49,8 +49,7 @@ and `.agents/skills`, the Agent Skills location. The one tool-specific link is `
 Claude Code reads `AGENTS.md`, but loads a project's skills from `.claude/skills`, not
 `.agents/skills`. No others (`.cursor/`, ...) are added. An agent that does not load skills from
 either still finds every skill through the index in `AGENTS.md`, which gives each skill's path and
-when to use it. Docs and
-roles need no links: `AGENTS.md` and the skills point agents at
+when to use it. Docs and roles need no links: `AGENTS.md` and the skills point agents at
 `.agents/pesudev-skills/<project>/docs/` and `.agents/pesudev-skills/<project>/agents/` directly.
 
 The links point at folders, so they never change. A new skill, doc or instruction reaches a project
@@ -58,13 +57,13 @@ when its submodule is bumped.
 
 ### Roles as Copilot custom agents
 
-`.github/agents/` is the one tool-specific path, because a link cannot work there. On GitHub.com,
-Copilot lists custom agents only from real `.github/agents/<name>.agent.md` files on the repo's
-default branch, and GitHub does not read files through a submodule (VS Code reads the local folder,
-but the GitHub.com picker and the cloud agent do not). A project that wants its roles in Copilot's
-agent picker keeps a thin wrapper per role there: the role's frontmatter, copied verbatim, and a short body
-telling the agent to read the full role file in `.agents/pesudev-skills/<project>/agents/`. The role
-file stays the only definition.
+`.github/agents/` is the other tool-specific path, and it holds real files, because a link cannot
+work there. On GitHub.com, Copilot lists custom agents only from real
+`.github/agents/<name>.agent.md` files on the repo's default branch, and GitHub does not read files
+through a submodule (VS Code reads the local folder, but the GitHub.com picker and the cloud agent
+do not). A project that wants its roles in Copilot's agent picker keeps a thin wrapper per role
+there: the role's frontmatter, copied verbatim, and a short body telling the agent to read the full
+role file in `.agents/pesudev-skills/<project>/agents/`. The role file stays the only definition.
 
 The wrappers are generated and drift-checked in the project repo, never written by hand: `auth`
 does it with `scripts/sync_agents.py` and a pre-commit hook that runs the script with `--check`. A
@@ -162,7 +161,7 @@ entirely for read-write roles: no `tools` means all tools.
 Inside a project repo, this repo is at `.agents/pesudev-skills/`. Skills, docs and roles refer to each
 other and to the project's code by paths from the project repo's root (for example
 `.agents/pesudev-skills/auth/docs/testing.md` or `app/pesu.py`), never by relative paths: a skill read
-through the `.agents/skills` link would resolve them to the wrong place.
+through the `.agents/skills` or `.claude/skills` link would resolve them to the wrong place.
 
 ## Common skills
 

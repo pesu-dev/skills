@@ -70,8 +70,7 @@ because `.github/agents/` is out of date. Dependabot cannot fix that. Either:
   `dev` already has that commit.
 
 Agents take the second route (`update-agent-skills`, section 6): they push only to branches they
-created. A bump that only changes
-role bodies, skills or docs passes as is.
+created. A bump that only changes role bodies, skills or docs passes as is.
 
 ## Deployment flow
 

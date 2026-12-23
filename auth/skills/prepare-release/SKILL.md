@@ -5,11 +5,11 @@ description: Prepare a pesu-auth production release for the maintainer who runs 
 
 # Preparing a release
 
-A maintainer releases pesu-auth: they start Deploy to Production on `dev` and approve it in the
-`promote-gate` environment ("Deployment flow" in `.agents/pesudev-skills/auth/docs/ci-cd.md`). The
-release is `dev`'s latest commit, with everything merged since the last release, however many
-versions that spans. This skill gathers what the maintainer needs to decide, and checks production
-afterwards. It changes nothing.
+A maintainer releases pesu-auth: they start Deploy to Production on `dev`, and a reviewer of the
+`promote-gate` environment approves it ("Deployment flow" in
+`.agents/pesudev-skills/auth/docs/ci-cd.md`). The release is `dev`'s latest commit, with everything
+merged since the last release, however many versions that spans. This skill gathers what the
+maintainer needs to decide, and checks production afterwards. It changes nothing.
 
 ## 1. What would be released
 
@@ -34,7 +34,7 @@ the last run failed after its deploy: then production runs a newer commit than `
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | CI Checks passed on `dev`'s latest commit, on its push | `gh run list --repo pesu-dev/auth --workflow ci_checks.yml --branch dev --event push --limit 1`       | The workflow refuses to deploy; `fix-ci`                      |
 | `dev`'s version is newer than the last `v*` tag        | Section 1                                                                                             | The workflow refuses; every PR bumps, so ask what went wrong  |
-| Staging runs that commit, and it works                 | `/health` on `https://pesuauth-dev.onrender.com` reports `dev`'s version; `run-locally`'s smoke tests | The maintainer validates staging before releasing             |
+| Staging runs that commit, and it works                 | `/health` on `https://pesuauth-dev.onrender.com` reports `dev`'s version; the smoke tests (section 4) | The maintainer validates staging before releasing             |
 | Production has every setting the new code needs        | `git diff origin/main origin/dev -- .env.example docs/deployment.md`                                  | The maintainer sets it on pesuauth first, or the deploy fails |
 | A breaking change came with a major version            | The versions in section 1, and the PRs' Type of Change                                                | Stop and tell the maintainer before anything is released      |
 
@@ -72,14 +72,15 @@ curl -s -w "\n%{http_code}\n" -X POST https://pesuauth.onrender.com/authenticate
   -H "Content-Type: application/json" -d '{}'                             # 400, without calling PESU
 ```
 
-`run-locally`'s smoke tests work against `https://pesuauth.onrender.com` in place of
-`localhost:5000`. Read `/metrics` only with a token the human gave you, and never print it
-(`diagnose-production`).
+The `curl` smoke tests in `run-locally` work against either host in place of `localhost:5000`,
+except `/metrics`: both hosted services set `METRICS_TOKEN`, so read it only with a token the human
+gave you, and never print it (`diagnose-production`).
 
-If the deploy failed, the workflow has already redeployed the commit that was live before, and
-`/health` still shows the old version. If a job after the deploy failed, the new commit is live
-without its release or `main` update; the maintainer fixes the cause and re-runs the failed jobs.
-Anything wrong in production itself is `diagnose-production`.
+A run that failed before the deploy (its checks, the approval, the image) left production as it
+was. If the deploy itself failed, the workflow has already redeployed the commit that was live
+before, and `/health` still shows the old version. If a job after the deploy failed, the new commit
+is live without its release or `main` update; the maintainer fixes the cause and re-runs the failed
+jobs. Anything wrong in production itself is `diagnose-production`.
 
 ## Never
 
