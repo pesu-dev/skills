@@ -8,7 +8,8 @@ A project's contributors get this repo through the submodule; clone it only to c
 
 Everything is plain Markdown in agent-neutral formats: `AGENTS.md` for instructions,
 [Agent Skills](https://agentskills.io) (`SKILL.md`) for skills, and plain Markdown files for roles.
-This repo has no scripts to run and nothing in it is generated.
+Nothing in it is generated, and contributing needs no scripts: the one script here is CI's
+reference check (see [Checks](#checks)).
 
 ## Layout
 
@@ -28,7 +29,7 @@ common/                        shared across pesu-dev
 ```
 
 **`auth/` is the reference project.** It has everything a project folder can have: an `AGENTS.md`,
-ten reference docs, ten roles and 29 skills that together let an agent take a change from an issue
+ten reference docs, ten roles and 31 skills that together let an agent take a change from an issue
 to an open pull request on its own. Start a new project by reading it and copying the parts that
 fit.
 
@@ -39,13 +40,16 @@ fit.
 ├── .agents/pesudev-skills/   submodule: this repo
 ├── AGENTS.md           -> .agents/pesudev-skills/<project>/AGENTS.md
 ├── .agents/skills      -> pesudev-skills/<project>/skills
+├── .claude/skills      -> ../.agents/skills
 └── .github/agents/<role>.agent.md   optional: generated Copilot wrappers for the roles
 ```
 
 The links use the two standard, provider-neutral locations: `AGENTS.md`, which every agent reads,
-and `.agents/skills`, the Agent Skills location. No tool-specific links (`.claude/`, `.cursor/`,
-...) are added. An agent that does not load skills from `.agents/skills` natively still finds every
-skill through the index in `AGENTS.md`, which gives each skill's path and when to use it. Docs and
+and `.agents/skills`, the Agent Skills location. The one tool-specific link is `.claude/skills`:
+Claude Code reads `AGENTS.md`, but loads a project's skills from `.claude/skills`, not
+`.agents/skills`. No others (`.cursor/`, ...) are added. An agent that does not load skills from
+either still finds every skill through the index in `AGENTS.md`, which gives each skill's path and
+when to use it. Docs and
 roles need no links: `AGENTS.md` and the skills point agents at
 `.agents/pesudev-skills/<project>/docs/` and `.agents/pesudev-skills/<project>/agents/` directly.
 
@@ -185,7 +189,8 @@ example): agents would have two competing skills for the same task.
    git submodule add https://github.com/pesu-dev/skills.git .agents/pesudev-skills
    ln -s .agents/pesudev-skills/<project>/AGENTS.md AGENTS.md
    ln -s pesudev-skills/<project>/skills .agents/skills
-   git add .gitmodules .agents AGENTS.md
+   mkdir -p .claude && ln -s ../.agents/skills .claude/skills
+   git add .gitmodules .agents AGENTS.md .claude/skills
    ```
 
 1. Still in the project repo, add `.github/dependabot.yml`, so updates to this repo arrive as pull
@@ -245,15 +250,27 @@ the wrappers only point at it.
 
 ## Checks
 
-Two workflows run on every pull request:
+Three workflows run on every pull request:
 
-| Workflow                                                   | Checks                                                                                                                                                                                                                                             |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enforce PR Origin Policy (`.github/workflows/source.yaml`) | The pull request comes from a branch of this repository (not a fork) other than `main`, and targets `main`                                                                                                                                         |
-| Pre-Commit Checks (`.github/workflows/pre-commit.yaml`)    | The hooks in `.pre-commit-config.yaml`: file hygiene, links that point nowhere or were checked out as plain files, Markdown formatting (`mdformat`, keeping YAML frontmatter intact), and ruff formatting of Python code blocks at line length 120 |
+| Workflow                                                   | Checks                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Enforce PR Origin Policy (`.github/workflows/source.yaml`) | The pull request comes from a branch of this repository (not a fork) other than `main`, and targets `main`                                                                                                                                                               |
+| Pre-Commit Checks (`.github/workflows/pre-commit.yaml`)    | The hooks in `.pre-commit-config.yaml`: file hygiene, links that point nowhere or were checked out as plain files, Markdown formatting (`mdformat`, keeping YAML frontmatter intact), and ruff at line length 120 on Python code blocks and the reference check's script |
+| Reference Checks (`.github/workflows/references.yaml`)     | Every path, test name and code name a project folder cites exists in that project's repository, on `dev` (below)                                                                                                                                                         |
 
 Nothing needs installing to contribute: CI runs the hooks, and a failure shows the diff to apply.
 To run them locally anyway: `uvx pre-commit run --all-files`.
+
+Reference Checks (`.github/workflows/references.yaml`) checks a project folder against its
+repository's `dev` branch, so it also runs weekly: the project can change without this repository
+changing. `.github/scripts/check_references.py` reads every inline code span in the folder, outside
+code blocks, and fails on a path, a test name or a code name (one with an underscore or mixed case,
+such as `_upstream_call` or `upstreamCircuitState`) that the project does not have. Spans with a
+placeholder, a wildcard or a space are examples and are not checked. A name that is right though the
+project lacks it, such as an example or a file in another repository, goes in
+`.github/scripts/check_references.allow` with the reason. To run it locally against a clone:
+`python .github/scripts/check_references.py auth /path/to/auth`. Only `auth` is checked so far; a
+new project gets a job of its own in the workflow.
 
 ## Who owns what
 

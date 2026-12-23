@@ -72,7 +72,7 @@ uv run python scripts/run_tests.py          # all green, 100% line and branch co
 uv run pre-commit run --all-files           # lint, format, mdformat, hygiene, tests
 ```
 
-Then, as relevant:
+Then the mutation check (`write-tests`, section 6), and, as relevant:
 
 - live tests once, if `app/pesu.py`, `app/models/upstream.py` or `/authenticate` changed and `.env`
   has credentials:
@@ -84,6 +84,8 @@ Then, as relevant:
 
 Load `update-docs`. README, `app/docs/`, CONTRIBUTING, `.env.example`, docstrings and comments must
 describe the new behaviour. Re-run `uv run pytest tests/unit/test_openapi_docs.py -q`.
+Anything the change makes stale in the agent material goes in the PR's Additional Notes and the
+final report; it is fixed in pesu-dev/skills after the merge (`update-agent-skills`).
 
 ## Phase 7: Review (roles: `reviewer`, `security-auditor`)
 

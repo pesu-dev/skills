@@ -41,6 +41,8 @@ description: Bring pesu-auth documentation in step with behaviour - README secti
 
 - Document only what the code does. If the docs and code disagree and the task is not about that,
   note it in `.agents/pesudev-skills/auth/docs/known-issues.md` in pesu-dev/skills or the PR rather than guessing.
+- `AGENTS.md`, the skills, the roles and the reference docs come from pesu-dev/skills: update them
+  there once the change merges (`update-agent-skills`), never in `.agents/`.
 - Do not reorganise README sections as a side effect of another change.
 - Never include real credentials, tokens or personal data in examples.
 - `tests/unit/test_docs.py` checks the error and configuration tables and every path the `docs/`

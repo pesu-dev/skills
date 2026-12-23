@@ -132,8 +132,9 @@ firewall.
 
 ## Skills
 
-Each skill is `.agents/skills/<name>/SKILL.md`. If your tool loads skills from `.agents/skills`, use
-them that way; otherwise, when a task matches a row below, open that `SKILL.md` and follow it.
+Each skill is `.agents/skills/<name>/SKILL.md`. If your tool loads skills from `.agents/skills`, or,
+like Claude Code, from `.claude/skills` (a link to the same folder), use them that way; otherwise,
+when a task matches a row below, open that `SKILL.md` and follow it.
 
 | Skill                    | Use when                                                                                                        |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -155,6 +156,7 @@ them that way; otherwise, when a task matches a row below, open that `SKILL.md` 
 | `change-rate-limits`     | The per-IP or per-username limits on `/authenticate`, their settings, or how the client's address is found      |
 | `update-dependencies`    | Adding, upgrading or removing packages, Python or tooling versions                                              |
 | `update-docs`            | README, `docs/`, OpenAPI docs, CONTRIBUTING, docstrings                                                         |
+| `update-agent-skills`    | A merged change left `AGENTS.md`, a skill, role or reference doc stale; bumping the submodule here              |
 | `write-tests`            | Adding or fixing tests                                                                                          |
 | `run-tests`              | Running the suite and reporting results truthfully                                                              |
 | `run-locally`            | Running the app or the Docker image and smoke-testing endpoints                                                 |
@@ -165,6 +167,7 @@ them that way; otherwise, when a task matches a row below, open that `SKILL.md` 
 | `bump-version`           | Preparing the version bump for a PR                                                                             |
 | `open-pull-request`      | Committing, pushing the branch and opening the PR                                                               |
 | `fix-ci`                 | A GitHub Actions check failed                                                                                   |
+| `prepare-release`        | A maintainer is about to release to production, or has just released                                            |
 | `diagnose-production`    | Production or staging misbehaves; reading `/metrics` and status pages                                           |
 
 ## Roles

@@ -135,12 +135,39 @@ Assert state after (client closed, metric recorded). Copy the patterns in `tests
 ## 5. Before you finish
 
 - Run the new tests alone and with the suite: `uv run pytest <file> -v`, then `run-tests`.
-- Break the code on purpose (comment out the fix) and confirm the test fails; restore it.
+- Run the mutation check (section 6): each new test fails when the code it covers is broken.
 - `--cov-report=term-missing` shows no uncovered line or branch.
 - mypy passes (`uv run --all-groups mypy`). It checks test bodies without asking for annotations:
   send a deliberately invalid value through `Model.model_validate({...})` rather than the typed
   constructor, assert an optional value is not `None` before looking inside it, and `cast` a
   stand-in to the type it replaces (`fake_request()` in `tests/unit/test_request_id.py`).
+
+## 6. Mutation check
+
+Coverage shows that a line ran, not that any test would notice it change. For each behaviour the
+change adds or fixes, break it in the smallest way a caller would notice, and check that a test
+fails:
+
+| The change adds                                                   | Break it by                                                     |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| A check or a guard                                                | Deleting it, or inverting its condition                         |
+| A fix                                                             | Putting the old line back                                       |
+| A boundary                                                        | Moving it by one (`>=` to `>`, a limit of 5 to 6)               |
+| A value returned, raised or recorded                              | Returning, raising or recording another (the other error class) |
+| Cleanup on a path (a client closed, a slot released, state reset) | Skipping it on that path                                        |
+
+1. Stage the real change (`git add`), so that `git checkout -- <file>` undoes only a mutation.
+1. Make one mutation in `app/`, and run the tests that should catch it:
+   `uv run pytest tests/unit -q -x`. A mutation can turn a wait into a hang (a trial never let
+   through, a slot never released): a hung test has caught it, but stop the run, and bound that
+   test's wait (`async with asyncio.timeout(5):`), so that a real regression fails CI instead of
+   stalling it.
+1. Undo it with `git checkout -- <file>`; `git diff` must be empty before the next one. Never
+   commit a mutation.
+1. A mutation that every test survives is a missing test: write it, see it fail on the mutation,
+   then undo the mutation.
+
+List each mutation and the test that caught it under "How Has This Been Tested?" in the PR.
 
 ## Do not
 

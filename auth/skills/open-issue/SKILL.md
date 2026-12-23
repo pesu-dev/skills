@@ -16,7 +16,7 @@ PR that closes it.
 | Action                                                                                      | When                                                |
 | ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Search issues and PRs, read the code, draft the issue and show it                           | Always                                              |
-| Create the issue, edit an existing issue's body, add labels                                 | Only when the human asks in this session            |
+| Create the issue, edit an existing issue's body, add labels or dependencies                 | Only when the human asks in this session            |
 | Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers | Never. Tell the human what is left for a maintainer |
 
 An agent working autonomously (`.agents/pesudev-skills/auth/docs/autonomous-workflow.md`) does not
@@ -250,6 +250,22 @@ gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside
 - Read it back (`gh issue view <n> --repo pesu-dev/auth`) and check that the callouts, tables,
   checklists and labels came through. GitHub can drop labels without an error when the account may
   not set them; list any that are missing for a maintainer.
+
+### Dependencies
+
+When an issue cannot start until another is done, as pesu-dev/auth#186 waits for #185, record it on
+GitHub as well as under Related: the issue then shows "Blocked by" in its sidebar, and
+`triage-issue` finds it.
+
+```bash
+blocker=$(gh api repos/pesu-dev/auth/issues/<blocker> --jq .id)           # the issue's id, not its number
+gh api -X POST repos/pesu-dev/auth/issues/<blocked>/dependencies/blocked_by -F issue_id="$blocker"
+gh api repos/pesu-dev/auth/issues/<blocked>/dependencies/blocked_by --jq '.[].number'   # read it back
+gh api -X DELETE repos/pesu-dev/auth/issues/<blocked>/dependencies/blocked_by/"$blocker"   # to remove it
+```
+
+The sidebar does not say why, so the issue does, under Related ("Blocked by #185: the retry needs
+its timeouts").
 
 ## 8. An issue about the agent material
 

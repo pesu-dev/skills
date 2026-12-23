@@ -1,0 +1,44 @@
+name: Reference Checks
+
+# A project folder describes its repository's dev branch, which changes without this repository changing,
+# so the check also runs weekly and on demand, against any branch.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      auth_ref:
+        description: The pesu-dev/auth branch, tag or commit to check auth/ against
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  auth-references:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Side by side, so that neither checkout's files count as the other's
+      - uses: actions/checkout@v7
+        with:
+          path: skills
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: pesu-dev/auth
+          ref: ${{ inputs.auth_ref || 'dev' }}
+          path: auth
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Check that auth/ names only what pesu-dev/auth has
+        run: python skills/.github/scripts/check_references.py auth auth
