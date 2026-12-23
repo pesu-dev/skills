@@ -15,7 +15,10 @@ gh issue view <n> --repo pesu-dev/auth --comments
 gh issue list --repo pesu-dev/auth --search "<keywords>" --state all   # duplicates?
 gh pr list --repo pesu-dev/auth --search "<keywords>" --state all      # already being fixed?
 gh issue view <n> --repo pesu-dev/auth --json assignees --jq '[.assignees[].login]'
+gh api repos/pesu-dev/auth/issues/<n>/dependencies/blocked_by --jq '.[] | "#\(.number) \(.state) \(.title)"'
 ```
+
+An issue blocked by one that is still open waits for it: say which, and stop before planning.
 
 Implementation starts only on an issue the human you work for is assigned to, unless they are a
 maintainer (`gh api repos/pesu-dev/auth/collaborators/<login>/permission --jq .role_name` prints
@@ -38,6 +41,7 @@ assigning it are theirs and a maintainer's to do. A request with no issue needs 
 | CI                         | a workflow fails or needs changing                                                               | `fix-ci`                                                                                  |
 | Docs                       | README/Swagger wrong or missing                                                                  | `update-docs`                                                                             |
 | Refactor                   | no behaviour change intended                                                                     | `refactor`                                                                                |
+| Already done or overtaken  | `dev` already does what it asks, or a later change made it moot                                  | none: a closing comment for a maintainer (below)                                          |
 
 Decide if it is **breaking** (`.agents/pesudev-skills/auth/docs/api-contract.md`). If it is and the request did not say so,
 escalate before planning.
@@ -46,6 +50,14 @@ A request to add CORS, or to call the API from a browser on another site, is a p
 a feature or a bug: pesu-auth sends no CORS headers on purpose
 (`.agents/pesudev-skills/auth/docs/security.md`, "Cross-origin browser calls"). Point the requester
 to the README section "Calling pesu-auth from a web app", and leave any change to a maintainer.
+
+An issue can be done already, or overtaken by a later change, without anyone closing it. Check `dev`
+before planning: the code, `git log -S '<name>' origin/dev`, and the merged PRs that mention it
+(`gh pr list --repo pesu-dev/auth --state merged --search "<keywords>"`). If it is done, implement
+nothing. Draft a closing comment instead, and hand it to the human: what did it (the PR or
+commit), where `dev` does it now (paths, or the workflow and its inputs), how you checked it today
+and on which version, and what would mean it is not done ("reopen it if …"). Closing it is a
+maintainer's (`open-issue`).
 
 ## 3. Reproduce (bugs)
 
@@ -71,4 +83,5 @@ labels that exist can be applied (`gh label list --repo pesu-dev/auth`).
 ## Output
 
 Problem statement, type, breaking yes/no, reproduction (or why not), acceptance criteria, suggested
-labels, and the next skill to load.
+labels, and the next skill to load; or, for an issue that is already done, the evidence and the
+draft closing comment.

@@ -95,6 +95,10 @@ Run the targeted tests and the full suite (`run-tests`). For each suspicion, try
 `TestClient` request with the edge case, a unit test with a cancellation, a `curl` against
 `run-locally`. A finding is only blocking if you can state the failure scenario.
 
+Check that the new tests can fail: apply the mutation check (`write-tests`, section 6) to each
+behaviour the change adds or fixes. A mutation that every test survives is a should-fix finding,
+with the mutation as its failure scenario.
+
 ## Report
 
 ```markdown

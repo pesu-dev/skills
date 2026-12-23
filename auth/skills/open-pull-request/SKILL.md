@@ -101,3 +101,14 @@ Report the PR URL. If the work turned up something it does not fix, write it up 
 (`gh pr checks <n> --repo pesu-dev/auth --watch`) and load `fix-ci` for any failure. CI runs the
 live tests on the PR; say in the PR whether they passed. Do not merge, request merges, or ping
 maintainers repeatedly.
+
+Once a maintainer merges it, CI Checks run on `dev` and then Deploy to Staging. If you are still
+working with the human, check that staging took it:
+
+```bash
+gh run list --repo pesu-dev/auth --workflow deploy_staging.yml --limit 1      # success, on the merge commit
+curl -s https://pesuauth-dev.onrender.com/health                              # the PR's version or later, "staging"
+```
+
+A later version means another PR merged after it, and its deploy carried this one. A failed run is
+`fix-ci`. If the change left the agent material stale, `update-agent-skills` is next.

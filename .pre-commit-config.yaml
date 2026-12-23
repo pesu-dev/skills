@@ -25,10 +25,13 @@ repos:
 
   # Python code blocks in Markdown are formatted by the ruff of every project that mounts this repo,
   # so an example formatted differently makes a local `ruff format --check .` fail there. The line
-  # length matches the pesu-dev projects.
+  # length matches the pesu-dev projects, and holds for the reference check's script as well.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.7
     hooks:
+      - id: ruff-check
+        args: [ --line-length=120 ]
+        types_or: [ python ]
       - id: ruff-format
         args: [ --line-length=120 ]
-        types_or: [ markdown ]
+        types_or: [ markdown, python ]
