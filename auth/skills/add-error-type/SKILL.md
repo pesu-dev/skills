@@ -10,16 +10,16 @@ Error handling rules: `.agents/pesudev-skills/auth/docs/architecture.md` (Error 
 
 ## 1. Choose the status
 
-| Situation                                                          | Status                                                          |
-| ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| The caller sent something wrong that validation cannot express     | 400                                                             |
-| Credentials or a token are wrong or missing                        | 401 (+ `WWW-Authenticate` for token auth)                       |
-| Caller may not do this                                             | 403                                                             |
-| PESU Academy's profile response cannot be parsed (its API changed) | 422 (reserved for this)                                         |
-| A rate limit of ours turned the request away                       | 429: reuse `RateLimitError`                                     |
-| PESU Academy unreachable, or answered with something unexpected    | 502                                                             |
-| We chose not to call PESU Academy now (breaker open, no free slot) | 503: `UpstreamUnavailableError`, `ServerBusyError`              |
-| Our bug                                                            | do not add a type; let it reach the 500 handler and fix the bug |
+| Situation                                                          | Status                                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| The caller sent something wrong that validation cannot express     | 400                                                                           |
+| Credentials or a token are wrong or missing                        | 401 (+ `WWW-Authenticate` for token auth)                                     |
+| Caller may not do this                                             | 403                                                                           |
+| PESU Academy's profile response cannot be parsed (its API changed) | 422 (reserved for this)                                                       |
+| A rate limit of ours turned the request away                       | 429: reuse `RateLimitError`                                                   |
+| PESU Academy unreachable, or answered with something unexpected    | 502                                                                           |
+| We chose not to call PESU Academy now (breaker open, no free slot) | 503: `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` |
+| Our bug                                                            | do not add a type; let it reach the 500 handler and fix the bug               |
 
 Changing the status of an existing error is breaking for callers who branch on it.
 

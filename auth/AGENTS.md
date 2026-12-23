@@ -90,7 +90,7 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
    `app/docs/` module; `tests/unit/test_openapi_docs.py` enforces it. (`.agents/pesudev-skills/auth/docs/api-contract.md`)
 1. **Every upstream call** goes through `_upstream_call` and every `httpx2.AsyncClient` is closed on
    every path, including cancellation. Nothing reaches PESU Academy without passing the rate limits,
-   the circuit breaker and a bulkhead slot first. (`.agents/pesudev-skills/auth/docs/architecture.md`)
+   the circuit breakers and a bulkhead slot first. (`.agents/pesudev-skills/auth/docs/architecture.md`)
 1. **Metric labels are bounded** and each fact is recorded in exactly one layer. (`.agents/pesudev-skills/auth/docs/metrics.md`)
 1. **Code style is enforced**: Google docstrings and full annotations on everything in `app/`,
    ruff with line length 120, mypy strict (tests are checked without needing annotations), comments
@@ -151,7 +151,7 @@ them that way; otherwise, when a task matches a row below, open that `SKILL.md` 
 | `add-metric`             | A new counter, gauge or summary                                                                                 |
 | `add-error-type`         | A new failure mode that needs its own status or message                                                         |
 | `add-configuration`      | A new or changed environment variable or command-line flag                                                      |
-| `change-upstream-client` | Anything touching the HTTP client, its lifecycle, timeouts or cancellation, the circuit breaker or the bulkhead |
+| `change-upstream-client` | Anything touching the HTTP client, its lifecycle, timeouts or cancellation, any circuit breaker or the bulkhead |
 | `change-rate-limits`     | The per-IP or per-username limits on `/authenticate`, their settings, or how the client's address is found      |
 | `update-dependencies`    | Adding, upgrading or removing packages, Python or tooling versions                                              |
 | `update-docs`            | README, `docs/`, OpenAPI docs, CONTRIBUTING, docstrings                                                         |

@@ -51,10 +51,10 @@ not a change to the payloads.
   under `Missing`; never exclude code to pass.
 - **Ordering:** `tests/conftest.py` forces unit → functional → integration. A test that passes alone
   but fails in the suite usually leaks state through a module singleton (`app.app.metrics`,
-  `app.app.pesu_academy` with its circuit breaker and bulkhead, the rate limiters
+  `app.app.pesu_academy` with its circuit breakers and bulkhead, the rate limiters
   `app.app.ip_rate_limiter` and `app.app.username_failure_limiter`, `app.openapi_schema`). Fix the
   isolation, not the order; `_fresh_limits` in `tests/conftest.py` already resets the limiters, the
-  breaker and the bulkhead.
+  breakers and the bulkhead.
 - **Every test errors at collection** with `PESU_AUTH_... must be a whole number of at least ...`: a
   bad rate-limit setting is in your shell or `.env`, and `app/ratelimit.py` reads it at import. Unset
   it.

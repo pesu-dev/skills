@@ -137,12 +137,14 @@ is order-dependent (and the forced ordering hides that locally):
 **METRICS_TOKEN.** The autouse fixture sets `app.metrics.auth.METRICS_TOKEN` to `None`. A test that
 needs protection sets it: `monkeypatch.setattr("app.metrics.auth.METRICS_TOKEN", metrics_token)`.
 
-**Rate limits, the circuit breaker and the bulkhead.** The autouse `_fresh_limits` fixture
+**Rate limits, the circuit breakers and the bulkhead.** The autouse `_fresh_limits` fixture
 (`tests/conftest.py`) turns both rate limiters off, sets `app.ratelimit.TRUSTED_PROXIES` to 0, and
-gives `app.app.pesu_academy` a new breaker and bulkhead for every test. Without it, failures in one
-test would open the shared circuit for the next, repeated 401s would lock the test usernames, and
-the bulkhead's semaphore would be bound to another test's event loop. A test that needs a limit
-installs its own, and reads the client from `X-Forwarded-For` as the hosted environments do.
+gives `app.app.pesu_academy` new breakers (made by `_new_breaker`, so they still report to the
+gauge) and a new bulkhead for every test, with both `upstream_circuit_state` series back at 0.
+Without it, failures in one test would open the shared circuits for the next, repeated 401s would
+lock the test usernames, and the bulkhead's semaphore would be bound to another test's event loop.
+A test that needs a limit installs its own, and reads the client from `X-Forwarded-For` as the
+hosted environments do.
 `hosted_proxies`, `forwarded_for` and `clock` are in `tests/unit/conftest.py`; `client` and
 `collector` are each test file's own. In `tests/unit/test_authenticate_flow.py`, whose `client` runs
 the app with a fresh collector, the `ip_limit` fixture (2 requests a minute) is built like this, and
@@ -165,13 +167,18 @@ def test_x(client, pesu_up, ip_limit, forwarded_for):
 ```
 
 For `PESUAcademy` itself, as in `tests/unit/test_pesu.py` (whose `collector` is a plain
-`MetricsCollector`), pass a breaker and a bulkhead, and move the fake `clock` instead of sleeping:
+`MetricsCollector`), pass the breakers and the bulkhead the test needs (any not passed is the
+default; give a profile breaker `error=ProfileUnavailableError`, as `_new_breaker` does), and move
+the fake `clock` instead of sleeping:
 
 ```python
 @pytest.mark.asyncio
 async def test_x(collector, upstream, clock):
     pesu = PESUAcademy(
-        collector, breaker=CircuitBreaker(1, 30.0, clock=clock), bulkhead=Bulkhead(permits=1, wait_seconds=0.01)
+        collector,
+        login_breaker=CircuitBreaker(1, 30.0, clock=clock),
+        profile_breaker=CircuitBreaker(1, 30.0, clock=clock, error=ProfileUnavailableError),
+        bulkhead=Bulkhead(permits=1, wait_seconds=0.01),
     )
     ...
     clock.now += 30.0  # the cool-down has passed

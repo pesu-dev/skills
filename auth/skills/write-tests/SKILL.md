@@ -53,8 +53,8 @@ live tests use them too: the fixture payloads (`login_payload`, `profile_payload
 fixtures, never at the top of a test file. Among
 them: `clock`, a fake monotonic clock to move instead of sleeping, and `forwarded_for`, the
 `X-Forwarded-For` header the hosted environments send. The autouse `_fresh_limits` in
-`tests/conftest.py` turns the rate limits off and gives every test a new circuit breaker and
-bulkhead; a test of a limit installs its own (`.agents/pesudev-skills/auth/docs/testing.md`).
+`tests/conftest.py` turns the rate limits off and gives every test new circuit breakers and a
+new bulkhead; a test of a limit installs its own (`.agents/pesudev-skills/auth/docs/testing.md`).
 
 ```python
 from unittest.mock import patch

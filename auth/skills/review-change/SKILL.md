@@ -30,7 +30,7 @@ completeness and scope.
 - Every exit path of each changed function: success, each exception, cancellation.
 - Async: no blocking calls on the event loop (parsing in `to_thread`), no lock held across an await
   on upstream, background tasks strong-referenced and their exceptions retrieved. The rate limiters
-  and the circuit breaker read and write their state with no await in between; keep it so.
+  and the circuit breakers read and write their state with no await in between; keep it so.
 
 **API contract** (`.agents/pesudev-skills/auth/docs/api-contract.md`)
 
@@ -41,9 +41,10 @@ completeness and scope.
 **Upstream client** (`change-upstream-client` invariants), if `app/pesu.py` or `app/models/upstream.py` changed
 
 - Clients closed exactly once on every path; one client per login; `_upstream_call` around every
-  upstream request, given `self._breaker`; transport errors mapped to the step's error.
-- Every login enters the circuit breaker, then a bulkhead slot, then checks the breaker again before
-  calling PESU (`change-upstream-client`).
+  upstream request, given that call's own breaker (`self._login_breaker` or
+  `self._profile_breaker`); transport errors mapped to the step's error.
+- Every login enters the login's circuit breaker and, with the profile, the profile's, then a
+  bulkhead slot, then checks both again before calling PESU (`change-upstream-client`).
 - Values returned as PESU sends them, from one source, or null; a changed field null and counted, not
   a failed login; no new field read that the API does not return; parse errors never logged or
   chained.

@@ -79,13 +79,14 @@ security relevant.
   longest, and drops the keys whose window has passed as it records new hits. So a flood of
   distinct usernames could make a limiter forget a target's failures, but each one costs the
   attacker a real PESU `401` within their own per-address limit.
-- **The circuit breaker as a lever.** If some input made PESU answer `5xx`, a caller could keep the
-  circuit open and every login would get a `503` for 30 seconds at a time. Only transport failures
-  and `5xx` responses count (never a `401`, never our own exceptions), and the per-address limit
-  bounds how often one caller can try.
+- **The circuit breakers as a lever.** If some input made PESU answer `5xx`, a caller could keep a
+  circuit open for 30 seconds at a time: the login's, and every login would get a `503`, or the
+  profile call's, and every login with the profile would. Only transport failures and `5xx`
+  responses count (never a `401`, never our own exceptions), and the per-address limit bounds how
+  often one caller can try.
 - **Resource exhaustion.** Upstream timeout is 10s; clients are always closed. At most 20 logins talk
-  to PESU at once (the bulkhead); after 5 failed calls in a row the breaker stops calling it for 30
-  seconds.
+  to PESU at once (the bulkhead); after 5 failures of one call in a row, its breaker stops making
+  that call for 30 seconds.
 - **Container.** The image runs as the unprivileged UID 10001 with root-owned, read-only application
   files; CI checks the UID.
 - **Supply chain.** Dependencies are pinned in `uv.lock`, and the Docker build and CI install with
@@ -128,7 +129,7 @@ security relevant.
   the rate limiters', is capped and expires.
 - No IP address in a log line, `detail`, metric label or response, and the client's address comes
   only from `client_ip`.
-- No new path to PESU Academy that skips the rate limits, the circuit breaker or the bulkhead.
+- No new path to PESU Academy that skips the rate limits, the circuit breakers or the bulkhead.
 - New inputs are validated by a strict pydantic model; unknown keys rejected.
 - New endpoints: is it safe to leave unauthenticated? `/health` must stay open; anything exposing
   operational data should follow the `METRICS_TOKEN` pattern.

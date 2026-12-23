@@ -22,7 +22,7 @@ them or be abused.
 1. Check the controls listed in `.agents/pesudev-skills/auth/docs/security.md` are intact: validation handler strips `input`,
    upstream parse errors are never logged or chained, upstream models declare only returned fields,
    per-request clients, `compare_digest` on bytes, bounded labels, strict models, fixed error
-   messages with specifics only in `detail`, generic 500s, the rate limits and the circuit breaker
+   messages with specifics only in `detail`, generic 500s, the rate limits and the circuit breakers
    in front of every call to PESU, the client's address only from `client_ip` and never logged or
    labelled, and the rate limiters' memory capped.
 1. For dependency changes, run the audit command in `.agents/pesudev-skills/auth/docs/security.md` and read the changelogs of

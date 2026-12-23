@@ -39,12 +39,14 @@ of HELP/TYPE).
 `metrics.increment(FOO_TOTAL, outcome="success")` in `app/app.py` (module singleton `metrics`), or
 `self._metrics.increment(...)` in `app/pesu.py`. For a summary, `observe(FAMILY, seconds, **labels)`
 with a `time.perf_counter()` duration. For a gauge, `set(FAMILY, value, **labels)` to its current
-value: `upstream_circuit_state` is set by `PESUAcademy._record_circuit_state`, the breaker's
-`on_change` callback, which looks `self._metrics` up when it runs so a test that swaps the collector
-sees the gauge move. An unlabelled gauge is seeded at 0 like any unlabelled family. Labels must
-exactly match the declared names or the collector raises `ValueError`. Recording inside a `finally`
-is how the code guarantees exactly-once on every exit path; do the same when the path can raise or
-be cancelled.
+value: `upstream_circuit_state{operation}` is set by `PESUAcademy._record_circuit_state`, each
+breaker's `on_change` callback (bound to its operation with `functools.partial`), which looks
+`self._metrics` up when it runs so a test that swaps the collector sees the gauge move. An
+unlabelled gauge is seeded at 0 like any unlabelled family; a labelled one whose label values are
+known up front lists them in the family's `seeds` (`upstream_circuit_state` seeds one series per
+operation). Labels must exactly match the declared names or the collector raises `ValueError`.
+Recording inside a `finally` is how the code guarantees exactly-once on every exit path; do the same
+when the path can raise or be cancelled.
 
 ## 4. JSON view: `app/models/metrics.py`
 

@@ -56,7 +56,7 @@ Load the area skill(s) from the plan:
 | new failure mode                                | `add-error-type`         |
 | environment variable or command-line flag       | `add-configuration`      |
 | HTTP client, lifecycle, timeouts, cancellation  | `change-upstream-client` |
-| the circuit breaker or the bulkhead             | `change-upstream-client` |
+| the circuit breakers or the bulkhead            | `change-upstream-client` |
 | the rate limits or finding the client's address | `change-rate-limits`     |
 | packages or tool versions                       | `update-dependencies`    |
 | restructure only                                | `refactor`               |

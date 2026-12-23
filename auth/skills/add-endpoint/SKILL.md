@@ -83,7 +83,7 @@ Never label by a raw path parameter value.
   validate, and that every generated request gets a documented response. Fix the docs, not the tests.
   Routes that take no input are also listed in `PAGES` in `tests/unit/conftest.py`.
 - If the endpoint calls PESU Academy, add a live test marked `secret_required`. It calls PESU only
-  through `pesu_academy`, so the circuit breaker and the bulkhead apply, and checks the rate limits
+  through `pesu_academy`, so the circuit breakers and the bulkhead apply, and checks the rate limits
   first as `/authenticate` does (`change-rate-limits`): nothing reaches PESU without them.
 
 ## 6. Documentation and benchmark

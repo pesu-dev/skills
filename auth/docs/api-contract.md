@@ -79,7 +79,7 @@ Every error (4xx and 5xx) is rendered by one of this API's exception handlers as
 | 429  | A rate limit: too many requests from the client, or too many failed logins for the username                           | `RateLimitError` (+ `Retry-After`)                                                                              |
 | 500  | Our bug, or a result that failed `ResponseModel` validation                                                           | the catch-all handler, or the route's own `PESUAcademyError(status_code=500)`; generic message                  |
 | 502  | PESU Academy unreachable, timed out, declined, or answered oddly                                                      | `UpstreamError` (the login), `ProfileFetchError` (the profile)                                                  |
-| 503  | PESU Academy was not called: the circuit breaker is open or its trial is running, or every bulkhead slot stayed taken | `UpstreamUnavailableError`, `ServerBusyError` (each + `Retry-After`)                                            |
+| 503  | PESU Academy was not called: a circuit breaker is open or its trial is under way, or every bulkhead slot stayed taken | `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` (each + `Retry-After`)                 |
 
 The message is part of the contract: it is the exception's fixed default. Specifics, such as the
 username or what PESU answered, go in the exception's `detail`, which only the log sees. This API
