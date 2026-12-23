@@ -104,7 +104,8 @@ both limits; only the log's `detail` says which one was reached.
   appears and the real 422 is kept; the documented full profiles have every field and show nulls.
 - `tests/unit/test_openapi_contract.py`: Schemathesis sends generated requests, valid and invalid, to
   the app in process and checks every response's status, content type and body against the schema;
-  `test_each_turned_away_request_is_documented` does the same for a real 429 and both 503s.
+  `test_each_turned_away_request_is_documented` does the same for a real response from each
+  limit (both 429s) and each 503 (both circuits and the bulkhead).
 - `tests/unit/test_docs.py` and `test_the_metrics_doc_describes_every_family`: the error table in
   `docs/architecture.md`, the configuration table in `docs/development.md` and the metric rows in
   `docs/metrics.md` list everything the code has.
@@ -133,6 +134,9 @@ Additive changes are compatible: a new optional request field, a new response or
 (callers must tolerate unknown keys), a new route, a new metric. A new status for a new condition
 is too: 5.14.0 added the 429 and the 503s as a minor (pesu-dev/auth#272), and the README tells
 callers to wait `Retry-After` before trying again.
+
+`/metrics` is an operator view, not the `/authenticate` contract: changing a metric needs no major
+version, though the PR calls a breaking one out (`.agents/pesudev-skills/auth/docs/metrics.md`).
 
 ## Deprecation pattern
 

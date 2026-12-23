@@ -38,17 +38,17 @@ traffic: do not read them as callers.
 
 1. **Counters only go up.** The gauges are the exceptions: `requests_in_flight`, decremented in a
    `finally`, and `upstream_circuit_state{operation}` (`0` closed, `1` half-open, `2` open), one
-   series per call to PESU, written with `MetricsCollector.set` on every change of that call's
-   breaker. It changes only when a request asks that breaker, so after the cool-down it reads `2`
-   until the next such request becomes the trial.
+   series per operation, written with `MetricsCollector.set` whenever that operation's breaker
+   changes state. It changes only while a request passes that breaker, so after the cool-down it
+   reads `2` until the next such request becomes the trial.
 
 1. **Monotonic clock** (`time.perf_counter`) for latency; wall clock only for timestamps.
 
 1. **Summaries expose `_sum` and `_count`**, not quantiles.
 
 1. **Unlabelled families are seeded at zero** in `MetricsCollector.__init__`, so they exist from
-   the first scrape. A labelled family whose label values are known up front lists them in its
-   `seeds`, and those series are seeded the same way: `upstream_circuit_state` seeds one per
+   the first scrape. A labelled family whose label values are known up front lists its label sets
+   in `seeds`, and those series are seeded the same way: `upstream_circuit_state` seeds one per
    member of `UPSTREAM_OPERATIONS`.
 
 1. **Accounting invariants must keep holding** (they are how an operator decides whether to trust
@@ -87,5 +87,8 @@ traffic: do not read them as callers.
 1. Tests: collector and renderer tests if the family type is new, the instrumentation test for the
    code path, and the JSON key set in `tests/unit/test_metrics_endpoints.py::test_json_format_shape`.
 
-Renaming or removing a metric breaks anything that scrapes `/metrics`: treat it as a breaking change
-for the PR description even though it does not require a major version.
+Renaming or removing a metric, or changing its labels or its shape in the JSON view, breaks
+anything that reads `/metrics`: treat it as a breaking change for the PR description even though
+it does not require a major version, since `/metrics` is an operator view, not the
+`/authenticate` contract. 5.25.0 gave `upstream_circuit_state` its `operation` label and made
+`upstreamCircuitState` an object keyed by operation, as a minor (pesu-dev/auth#273).

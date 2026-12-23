@@ -45,9 +45,9 @@ upstream client" in `.agents/pesudev-skills/auth/docs/architecture.md`, the flow
    closed, so it caps open connections. A rejected login creates no client.
 1. **A trial with no outcome leaves the circuit half-open.** `admit`'s `finally` clears the trial
    flag however the trial ended, so a cancelled trial or one the bulkhead turned away cannot keep
-   every later request out. So does a profile trial whose login is turned away or fails: it reports
-   nothing to the profile's breaker, and the next login with the profile becomes the trial. A
-   failure reported while the circuit is open (a call that started before it opened) does not
+   every later request out. Neither can a profile trial whose login is turned away or fails: it
+   reports nothing to the profile's breaker, so the next login with the profile becomes the trial.
+   A failure reported while the circuit is open (a call that started before it opened) does not
    extend the cool-down.
 1. **Each breaker turns requests away with its own error.** `PESUAcademy._new_breaker(operation)`
    builds both: `error=_UNAVAILABLE_ERRORS[operation]` (`UpstreamUnavailableError` for the login,
@@ -114,11 +114,11 @@ uv run python scripts/run_tests.py
 uv run pytest -m secret_required -v                  # once, with credentials
 uv run python -m app.app                             # then, in another shell:
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A3 httpClients
+curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A2 upstreamCircuitState
 ```
 
 After some logins and at rest, `created - closed` must be **0**, and both keys of
-`upstreamCircuitState` (`login`, `profile_fetch`) **0**.
-Stop the server with Ctrl+C and check the log shows a clean shutdown with no "Task was destroyed" or
-"Unclosed client" warnings. For load behaviour, run the `benchmark` skill with `--parallel` against
-the local server (small request counts: it logs in to PESU for real) and check the client counts
-again.
+`upstreamCircuitState` (`login`, `profile_fetch`) **0**. Stop the server with Ctrl+C and check the
+log shows a clean shutdown with no "Task was destroyed" or "Unclosed client" warnings. For load
+behaviour, run the `benchmark` skill with `--parallel` against the local server (small request
+counts: it logs in to PESU for real) and check the client counts again.

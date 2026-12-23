@@ -80,24 +80,26 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   `self._profile_breaker.admit(username)`. An open circuit answers a 503 at once:
   `UpstreamUnavailableError` for the login's, `ProfileUnavailableError` for the profile's, so a
   login whose profile would be refused is turned away before its login is sent. `authenticate`
-  then takes a slot with `self._bulkhead.permit(username)` (a 503 if none frees up within 5 seconds), and calls
-  the checks `admit` yielded once more, because a circuit can open while a login waits for its
-  slot. With both circuits open, the login's 503 is the answer. A login without the profile never
-  asks the profile's breaker, so it is neither turned away by it nor taken as its trial. The slot
-  is held until the client is closed, so it caps open connections, not just logins.
+  then takes a slot with `self._bulkhead.permit(username)` (a 503 if none frees up within 5
+  seconds), and calls the checks `admit` yielded once more, because a circuit can open while a
+  login waits for its slot. With both circuits open, the login's 503 is the answer. A login
+  without the profile never asks the profile's breaker, so it is neither turned away by it nor
+  taken as its trial. The slot is held until the client is closed, so it caps open connections,
+  not just logins.
 - **Every call is measured, and reported to its breaker.** Each request to PESU Academy runs inside
   `_upstream_call(self._metrics, "<operation>", <breaker>)`, with that call's breaker
   (`self._login_breaker` or `self._profile_breaker`) and the response appended to the yielded sink.
-  It is the only place that tells a breaker how its call went: no response
-  (`httpx2.HTTPError`) or a `5xx` is a failure; any other response, a `401` and PESU's error envelope
-  in an HTTP 200 included, is a success; cancellation and our own exceptions record nothing. It
-  records `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
+  It is the only place that tells a breaker how its call went: no response (`httpx2.HTTPError`)
+  or a `5xx` is a failure; any other response, a `401` and PESU's error envelope in an HTTP 200
+  included, is a success; cancellation and our own exceptions record nothing. It records
+  `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
   `upstream_latency_seconds{operation}` and, when a response exists,
   `upstream_responses_total{operation,status}`. The operations are `login` and `profile_fetch`, the
   members of `UpstreamOperation` (`app/metrics/collector.py`). A new one is added there, which also
-  seeds its `upstream_circuit_state` series; it gets its own breaker from
-  `PESUAcademy._new_breaker`, with an entry in `_UNAVAILABLE_ERRORS`, and the metrics examples in
-  `app/docs/metrics.py` and the repository's `docs/metrics.md` gain it.
+  seeds its `upstream_circuit_state` series. It gets its own breaker: made by
+  `PESUAcademy._new_breaker`, with an entry in `_UNAVAILABLE_ERRORS`, and replaced for every test
+  by `_fresh_limits` (`tests/conftest.py`). The metrics examples in `app/docs/metrics.py` and the
+  repository's `docs/metrics.md` gain it too.
 - **Responses are parsed into declared fields only.** `app/models/upstream.py` declares just what
   the service returns, so the rest of PESU's response (photos, addresses, parents' details, marks)
   never reaches a log, an exception or a repr. `LoginResponse.access_token` has `repr=False`.
@@ -121,7 +123,7 @@ must stay true of the code (the `change-upstream-client` skill has the full list
   matching the path), 400 `RequestBodyParseError` (a body FastAPI cannot read at all). So every error
   has the standard body and is counted under its own class.
 - `headers` on the exception go straight to the response (the metrics 401, the 405, and the
-  `Retry-After` of the 429 and the two 503s use it).
+  `Retry-After` of the 429 and the 503s use it).
 - Each handler increments `errors_total{type=<exception class>}` exactly once. The middleware counts
   the status separately, so one failed request produces one error sample and one status sample.
 

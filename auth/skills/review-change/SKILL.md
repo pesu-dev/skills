@@ -44,7 +44,7 @@ completeness and scope.
   upstream request, given that call's own breaker (`self._login_breaker` or
   `self._profile_breaker`); transport errors mapped to the step's error.
 - Every login enters the login's circuit breaker and, with the profile, the profile's, then a
-  bulkhead slot, then checks both again before calling PESU (`change-upstream-client`).
+  bulkhead slot, then checks them again before calling PESU (`change-upstream-client`).
 - Values returned as PESU sends them, from one source, or null; a changed field null and counted, not
   a failed login; no new field read that the API does not return; parse errors never logged or
   chained.

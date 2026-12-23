@@ -43,10 +43,10 @@ value: `upstream_circuit_state{operation}` is set by `PESUAcademy._record_circui
 breaker's `on_change` callback (bound to its operation with `functools.partial`), which looks
 `self._metrics` up when it runs so a test that swaps the collector sees the gauge move. An
 unlabelled gauge is seeded at 0 like any unlabelled family; a labelled one whose label values are
-known up front lists them in the family's `seeds` (`upstream_circuit_state` seeds one series per
-operation). Labels must exactly match the declared names or the collector raises `ValueError`.
-Recording inside a `finally` is how the code guarantees exactly-once on every exit path; do the same
-when the path can raise or be cancelled.
+known up front lists its label sets in the family's `seeds` (`upstream_circuit_state` seeds one
+series per operation). Labels must exactly match the declared names or the collector raises
+`ValueError`. Recording inside a `finally` is how the code guarantees exactly-once on every exit
+path; do the same when the path can raise or be cancelled.
 
 ## 4. JSON view: `app/models/metrics.py`
 
