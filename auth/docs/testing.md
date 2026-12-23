@@ -8,8 +8,8 @@ layout, the coverage rules, the live tests and the benchmarks are described in t
 
 | Path                                                 | What lives there                                                                                                                                                                                                                                                                                                                                  | Network                      |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `tests/unit/`                                        | One file per concern: `test_pesu.py`, `test_authenticate_flow.py` (the whole app with PESU mocked on the wire), `test_app_unit.py`, `test_metrics_*.py`, `test_openapi_docs.py`, `test_openapi_contract.py`, `test_docs.py`, ...                                                                                                                  | None: PESU Academy is mocked |
-| `tests/unit/conftest.py`                             | The upstream fixtures (`upstream`, `wire`, `make_response`, `multipart_fields`) and every other constant the unit tests use                                                                                                                                                                                                                       |                              |
+| `tests/unit/`                                        | One file per concern: `test_pesu.py` (the calls to PESU), `test_pesu_profile.py`, `test_pesu_resilience.py`, `test_authenticate_flow.py` (the whole app with PESU mocked on the wire), `test_app_unit.py`, `test_cli.py`, `test_metrics_*.py`, `test_openapi_docs.py`, `test_openapi_contract.py`, `test_docs.py`, ...                            | None: PESU Academy is mocked |
+| `tests/unit/conftest.py`                             | The upstream fixtures (`upstream`, `wire`, `make_response`, `multipart_fields`), `collector`, `pesu`, `login_ok` and `clients` for tests of `PESUAcademy`, and every other constant the unit tests use                                                                                                                                            |                              |
 | `tests/functional/test_authenticate_functional.py`   | `PESUAcademy` against the real PESU Academy; the tests with credentials log in through `live_authenticate`                                                                                                                                                                                                                                        | **Live**                     |
 | `tests/functional/test_upstream_shape_functional.py` | The shape test: one login with a profile, comparing the shape of PESU's responses with the fixture payloads' (`check_upstream_shape`)                                                                                                                                                                                                             | **Live**                     |
 | `tests/integration/test_app_integration.py`          | The full app through `TestClient`, with its real lifespan                                                                                                                                                                                                                                                                                         | **Live**                     |
@@ -97,20 +97,11 @@ def test_x(mock_authenticate, client):
     ...
 ```
 
-**`PESUAcademy` with PESU mocked.** Inject a fresh collector, and give the `upstream` fixture (which
-patches `httpx2.AsyncClient.post`) real responses from `make_response`, in call order:
+**`PESUAcademy` with PESU mocked.** Use the `pesu` fixture, a `PESUAcademy` on a fresh `collector`
+(both in `tests/unit/conftest.py`), and give the `upstream` fixture (which patches
+`httpx2.AsyncClient.post`) real responses from `make_response`, in call order:
 
 ```python
-@pytest.fixture
-def collector():
-    return MetricsCollector(clock=lambda: 1000.0)
-
-
-@pytest.fixture
-def pesu(collector):
-    return PESUAcademy(collector)
-
-
 @pytest.mark.asyncio
 async def test_x(pesu, upstream, make_response, login_payload, profile_payload):
     upstream.side_effect = [make_response(json=login_payload), make_response(json=profile_payload)]
@@ -166,10 +157,10 @@ def test_x(client, pesu_up, ip_limit, forwarded_for):
     ...
 ```
 
-For `PESUAcademy` itself, as in `tests/unit/test_pesu.py` (whose `collector` is a plain
-`MetricsCollector`), pass the breakers and the bulkhead the test needs (any not passed is the
-default; give a profile breaker `error=ProfileUnavailableError`, as `_new_breaker` does), and move
-the fake `clock` instead of sleeping:
+For `PESUAcademy` itself, as in `tests/unit/test_pesu_resilience.py`, build it on the `collector`
+fixture (a plain `MetricsCollector`) with the breakers and the bulkhead the test needs (any not
+passed is the default; give a profile breaker `error=ProfileUnavailableError`, as `_new_breaker`
+does), and move the fake `clock` instead of sleeping:
 
 ```python
 @pytest.mark.asyncio

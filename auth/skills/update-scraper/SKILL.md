@@ -106,7 +106,8 @@ Removing or renaming a field is breaking: follow section 4 of `change-api-models
 ## C. Verify
 
 ```bash
-uv run pytest tests/unit/test_pesu.py tests/unit/test_authenticate_flow.py tests/unit/test_metrics_instrumentation.py -q
+uv run pytest tests/unit/test_pesu_profile.py tests/unit/test_pesu.py tests/unit/test_authenticate_flow.py \
+  tests/unit/test_metrics_instrumentation.py -q
 uv run python scripts/run_tests.py
 uv run pytest -m secret_required -v          # once, with credentials
 ```

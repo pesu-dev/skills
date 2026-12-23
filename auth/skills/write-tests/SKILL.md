@@ -50,11 +50,13 @@ goes in a `conftest.py`, behind a fixture; a test file never imports a `conftest
 Constants and shared fixtures live in `tests/unit/conftest.py`, and in `tests/conftest.py` when the
 live tests use them too: the fixture payloads (`login_payload`, `profile_payload`, `full_profile`,
 `secrets`), the live checks and `live_authenticate`. Add new constants there, exposed through
-fixtures, never at the top of a test file. Among
-them: `clock`, a fake monotonic clock to move instead of sleeping, and `forwarded_for`, the
-`X-Forwarded-For` header the hosted environments send. The autouse `_fresh_limits` in
-`tests/conftest.py` turns the rate limits off and gives every test new circuit breakers and a
-new bulkhead; a test of a limit installs its own (`.agents/pesudev-skills/auth/docs/testing.md`).
+fixtures, never at the top of a test file. Among them: `clock`, a fake monotonic clock to move
+instead of sleeping; `forwarded_for`, the `X-Forwarded-For` header the hosted environments send;
+and, for tests of `PESUAcademy`, `collector` (a fresh `MetricsCollector`), `pesu` (a `PESUAcademy`
+on it), `login_ok` (PESU accepting the login) and `clients` (a function that reads how many HTTP
+clients were created and closed). The autouse `_fresh_limits` in `tests/conftest.py` turns the rate
+limits off and gives every test new circuit breakers and a new bulkhead; a test of a limit installs
+its own (`.agents/pesudev-skills/auth/docs/testing.md`).
 
 ```python
 from unittest.mock import patch
@@ -85,22 +87,12 @@ def test_wrong_password_is_a_401_with_the_standard_body(mock_authenticate, clien
     assert "timestamp" in body
 ```
 
-For `PESUAcademy` directly, inject a collector and give the `upstream` fixture real responses in
-call order (the login, then the profile):
+For `PESUAcademy` directly, use the `pesu` fixture and give the `upstream` fixture real responses
+in call order (the login, then the profile):
 
 ```python
-@pytest.fixture
-def collector():
-    return MetricsCollector(clock=lambda: 1000.0)
-
-
-@pytest.fixture
-def pesu(collector):
-    return PESUAcademy(collector)
-
-
 @pytest.mark.asyncio
-async def test_x(pesu, collector, upstream, make_response, login_payload, profile_payload):
+async def test_x(pesu, upstream, make_response, login_payload, profile_payload):
     profile_payload["STUDENT_INFO"]["SectionName"] = ""
     upstream.side_effect = [make_response(json=login_payload), make_response(json=profile_payload)]
     result = await pesu.authenticate("user", "pass", profile=True)

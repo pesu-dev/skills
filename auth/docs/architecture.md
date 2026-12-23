@@ -20,7 +20,9 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 
 | Path                                    | Responsibility                                                                                                        |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `app/app.py`                            | The FastAPI app: lifespan, OpenAPI override, middleware, exception handlers, all routes, `main()` CLI                 |
+| `app/app.py`                            | The FastAPI app: lifespan, middleware, exception handlers, all routes                                                 |
+| `app/openapi.py`                        | `install_openapi`, which installs the OpenAPI override (below)                                                        |
+| `app/cli.py`                            | `build_arg_parser()` and `main()`: the command line, the logging setup and uvicorn                                    |
 | `app/pesu.py`                           | `PESUAcademy`: the login and profile calls, building the profile, the client lifecycle, `_upstream_call`              |
 | `app/resilience.py`                     | `CircuitBreaker` and `Bulkhead` between the logins and PESU Academy, and their constants                              |
 | `app/ratelimit.py`                      | The `/authenticate` rate limits, `client_ip`, `require_trusted_proxies` and the five rate-limit settings              |
@@ -138,19 +140,24 @@ so route labels are read afterwards.
 
 ## OpenAPI override
 
-`app.openapi` is replaced by `_openapi_without_phantom_validation_errors`, which:
+`install_openapi(app)` in `app/openapi.py`, called in `app/app.py` before the routes are added,
+replaces `app.openapi` with `_openapi_without_phantom_validation_errors`, which:
 
 - deletes the auto-generated 422 `HTTPValidationError` responses (this API returns 400 instead) but
   keeps the real `/authenticate` 422, documented with `ResponseModel`;
 - puts each route's documented examples back as written (`_restore_documented_examples`), because
   FastAPI drops every null from the schema, which would show a field with no value as absent.
 
-The schema is cached on `app.openapi_schema`. Tests reset it with `app.openapi_schema = None`.
+The schema is built on the first call, so it includes the routes added after the install, and is
+cached on `app.openapi_schema`. Tests reset it with `app.openapi_schema = None`. Both helpers take
+the app as an argument: `app/openapi.py` cannot import `app.app`, which imports it.
 
 ## Configuration
 
-- CLI flags: `--host` (default `0.0.0.0`), `--port` (default from `PORT`, else 5000), `--debug`
-  (DEBUG logging and uvicorn reload).
+- CLI flags, from `build_arg_parser()` in `app/cli.py`: `--host` (default `0.0.0.0`), `--port`
+  (default from `PORT`, else 5000), `--debug` (DEBUG logging and uvicorn reload). `main()` sets up
+  logging and hands uvicorn the app by import string: `--debug`'s reload needs one, and `app/cli.py`
+  must not import `app.app`, which imports it to run `main()` under `python -m app.app`.
 
 - The app reads eight environment variables:
 

@@ -48,7 +48,9 @@ docker build . --tag pesu-auth && docker run --rm -p 5000:5000 pesu-auth
 ## Repository map
 
 ```
-app/app.py              FastAPI app: lifespan, routes, exception handlers, middleware, OpenAPI override, CLI
+app/app.py              FastAPI app: lifespan, routes, exception handlers, middleware
+app/openapi.py          install_openapi: the OpenAPI schema without FastAPI's phantom 422s, examples as written
+app/cli.py              the command line (--host, --port, --debug), the logging setup, running uvicorn
 app/pesu.py             PESUAcademy: login and profile calls to PESU Academy, building the profile, client lifecycle
 app/resilience.py       CircuitBreaker and Bulkhead between the logins and PESU Academy
 app/ratelimit.py        the /authenticate rate limits (per client IP, per username's failed logins), client_ip,

@@ -9,7 +9,7 @@ Settings the app has today:
 
 | Setting                                                                                                                                        | How it is read                                                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--host`, `--debug`                                                                                                                            | `_build_arg_parser()` in `app/app.py`                                                                                                                                                                                                 |
+| `--host`, `--debug`                                                                                                                            | `build_arg_parser()` in `app/cli.py`                                                                                                                                                                                                  |
 | `--port`, `PORT`                                                                                                                               | `--port`, whose default comes from `PORT` (Render sets it)                                                                                                                                                                            |
 | `METRICS_TOKEN`                                                                                                                                | Once at import, in `app/metrics/auth.py`: the dependency that checks it is built then. Blank means unset                                                                                                                              |
 | `PESU_AUTH_ENVIRONMENT`                                                                                                                        | Once at startup, in the lifespan: checked against `Environment` (`app/models/health.py`), kept on `app.state.environment`, reported by `/health`. Blank is invalid                                                                    |
@@ -52,8 +52,8 @@ maintainer has to agree to it and set it on Render.
 1. **Name** a new variable `PESU_AUTH_<NAME>`, as `PESU_AUTH_ENVIRONMENT` is, so it cannot clash with
    one the platform sets.
 
-A command-line flag goes in `_build_arg_parser()` with help text; if it has an environment
-variable, read that as the flag's default, as `--port` does with `PORT`.
+A command-line flag goes in `build_arg_parser()` in `app/cli.py`, with help text; if it has an
+environment variable, read that as the flag's default, as `--port` does with `PORT`.
 
 ## 2. Test it
 
@@ -71,7 +71,7 @@ parametrized fixtures (`environment` and `invalid_environment` are the model).
   bad value stops the import, as `tests/unit/test_ratelimit.py` does. Otherwise a
   value in a developer's `.env` (which `load_dotenv()` loads) or shell breaks unrelated tests.
 - **A flag:** build the parser and parse arguments, as the `PORT` tests in
-  `tests/unit/test_app_unit.py` do.
+  `tests/unit/test_cli.py` do.
 
 ## 3. Document it
 
@@ -80,7 +80,7 @@ parametrized fixtures (`environment` and `invalid_environment` are the model).
 - The README, where callers see the effect (as the `/health` section explains `environment`).
 - `.env.example`: a commented-out line with a comment saying the app reads it from its environment,
   not from `.env`, which only the tests and benchmarks read.
-- `_build_arg_parser()` help text for a flag.
+- `build_arg_parser()` help text for a flag.
 - In pesu-dev/skills: the Configuration section of `.agents/pesudev-skills/auth/docs/architecture.md`,
   and a row in `setup-environment`'s troubleshooting table if a value in the shell or `.env` can
   break the tests.

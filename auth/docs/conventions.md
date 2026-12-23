@@ -40,7 +40,7 @@ ones pre-commit passes; run it alone with `uv run --all-groups mypy` (the benchm
 checks import the benchmark group's packages).
 
 - Fix the type, not the checker. A `# type: ignore[<code>]` names its error code and has a comment
-  saying why, as the one in `app/app.py` does.
+  saying why, as the one in `app/openapi.py` does.
 - In tests: send a deliberately invalid value through a model's `model_validate({...})` rather than
   its typed constructor, assert an optional value (such as an error's `detail`) is not `None` before
   looking inside it, and `cast` a stand-in to the type it replaces, as `fake_request()` in
