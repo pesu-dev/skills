@@ -26,7 +26,7 @@ changing its code.
 
 Choose the code with the status: upper snake case, naming the condition a caller reacts to rather
 than our class, and not already in `ErrorCode`. It can never be renamed or reused once released, so
-if the request does not name it, propose it to the human before relying on it.
+if the request does not name it, say in the PR that you chose it, for a maintainer to confirm.
 
 ## 2. Define it
 
@@ -91,6 +91,12 @@ error does. When it replaces a pydantic `ValidationError` from PESU's response, 
 
 - The class and its code in `ERROR_CODES` in `tests/unit/conftest.py`. The tests in
   `tests/unit/test_error_codes.py` then cover it: the code is its own, and is in the body.
+- For an error `/authenticate` documents, the class in the two lists in
+  `tests/unit/test_openapi_docs.py`: under its status for
+  `test_the_documented_upstream_errors_match_the_exceptions`, which fails on the new example until
+  then, and for `test_the_documented_upstream_errors_match_a_real_response`. One that carries
+  `Retry-After` goes in `RETRY_AFTER_ERRORS` there too. Until the class is listed, no test notices
+  a missing example.
 - Unit: the condition raises the new type (`pytest.raises(NewError)`; assert on `exc_info.value`
   after the block).
 - Route: through `TestClient` with the upstream patched to raise it; assert status, body
