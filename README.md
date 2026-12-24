@@ -211,10 +211,13 @@ example): agents would have two competing skills for the same task.
    Dependabot pushes its branches to the project repo itself, so the PR origin check accepts its
    pull requests. Workflows that require a version bump need an exception for `dependabot[bot]`.
 
-1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check: copy
-   `auth`'s `.github/workflows/update_skills.yml` to the project repo, and add a workflow here like
-   `.github/workflows/notify_auth.yaml` for the project's folder. A version check then needs the same
-   exception for `pesu-dev-gh-app[bot]`.
+1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
+   copy `auth`'s `.github/workflows/update_skills.yml` to the project's default branch, the only one
+   it can be started on, and add a workflow here like `.github/workflows/notify_auth.yaml` for the
+   project's folder. In the copy, replace `dev` if the default branch has another name, and remove
+   what it does with `scripts/sync_agents.py` and `.github/agents/` unless the project generates
+   Copilot wrappers (below). A version check then needs the same exception for
+   `pesu-dev-gh-app[bot]`.
 
 1. Add the cloning instructions below to the project's README or `CONTRIBUTING.md`.
 
@@ -243,18 +246,19 @@ pinned checkout of this repo. Like the pesu-dev projects, clone this repo itself
 (`git clone https://github.com/pesu-dev/skills.git`), push a branch that is not `main` to it, and
 open the pull request from that branch to `main` (this repo has no `dev` branch, since nothing here
 is deployed). Forks are not accepted; pushing a branch needs write access, which the maintainers
-grant on request on PESU Discord. Once it merges, a pull request in each project bumps the submodule:
-in `auth`, `.github/workflows/notify_auth.yaml` has one opened within minutes of a change to `auth/`,
-and Dependabot opens the others from its daily check. To try an unmerged change inside a project, run
-`git -C .agents/pesudev-skills fetch origin <branch>` and then
+grant on request on PESU Discord. Once it merges, a pull request in each project bumps the
+submodule: in `auth`, `.github/workflows/notify_auth.yaml` has one opened within minutes of a change
+to `auth/`, and Dependabot opens the others from its daily check. To try an unmerged change inside a
+project, run `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
-`tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s Update
-agent skills workflow does that in its pull request. Dependabot cannot, so its pull request fails the
-`sync-agents` check: in a project without that workflow, follow up with a pull request from a branch of
-that project that bumps the submodule and regenerates the agents (`auth/skills/update-agent-skills/SKILL.md`,
-section 6, has the steps). Changes to a role's body need nothing: the wrappers only point at it.
+`tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s
+Update agent skills workflow does that in its pull request. Dependabot cannot, so its pull request
+fails the `sync-agents` check: in a project without that workflow, follow up with a pull request
+from a branch of that project that bumps the submodule and regenerates the agents. Section 6 of
+`auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need nothing: the
+wrappers only point at it.
 
 ## Checks
 

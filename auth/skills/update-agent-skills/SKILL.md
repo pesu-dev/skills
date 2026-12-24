@@ -135,11 +135,10 @@ git add .github/agents
 git commit -m "chore: update the agent skills to pesu-dev/skills <short-sha>"
 ```
 
-Then `bump-version`: only the automatic bumps are exempt, so this PR raises the minor version like any
-other.
-Then `open-pull-request`, titled like the commit, with a description that lists the pesu-dev/skills
-PRs it brings in (`pesu-dev/skills#N`) and what each changes. If the branch name is taken on
-`origin`, add the short SHA to it.
+Then `bump-version`: only the automatic bumps are exempt, so this PR raises the minor version like
+any other. Then `open-pull-request`, titled like the commit, with a description that lists the
+pesu-dev/skills PRs it brings in (`pesu-dev/skills#N`) and what each changes. If the branch name is
+taken on `origin`, add the short SHA to it.
 
 ## Never
 
