@@ -1,0 +1,37 @@
+name: Notify auth
+
+# pesu-dev/auth mounts this repository as a submodule and uses only auth/ from it. When a merge changes that folder,
+# this starts the Update agent skills workflow there, which opens the pull request that moves the submodule. If it does
+# not run, Dependabot opens one from its daily check instead.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "auth/**"
+  workflow_dispatch:
+
+# Everything goes through the app's token
+permissions: {}
+
+jobs:
+  notify-auth:
+    runs-on: ubuntu-latest
+    if: github.ref_name == 'main'
+
+    steps:
+      # GITHUB_TOKEN cannot reach another repository. The app can do more than this needs, so the token is limited to
+      # what sending the event takes.
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: pesu-dev
+          repositories: auth
+          permission-contents: write
+
+      - name: Start Update agent skills in pesu-dev/auth
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh api repos/pesu-dev/auth/dispatches -f event_type=skills-updated
