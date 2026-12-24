@@ -1,6 +1,6 @@
 ---
 name: update-agent-skills
-description: Keep pesu-auth's agent material in step with the code - find what a merged change made stale in AGENTS.md, the skills, the roles and the reference docs, fix it with a pull request to pesu-dev/skills, try it inside pesu-auth with the submodule at that branch, then bump the submodule here. Use after a merged pesu-auth change that the material describes, when the material is wrong, or to bring a merged pesu-dev/skills change into pesu-auth before Dependabot does.
+description: Keep pesu-auth's agent material in step with the code - find what a merged change made stale in AGENTS.md, the skills, the roles and the reference docs, fix it with a pull request to pesu-dev/skills, try it inside pesu-auth with the submodule at that branch, then bump the submodule here. Use after a merged pesu-auth change that the material describes, when the material is wrong, or to bring a merged pesu-dev/skills change into pesu-auth when no pull request opened for it.
 ---
 
 # Updating the agent skills
@@ -15,7 +15,7 @@ fixes the text, then one here that moves the submodule to it. Never edit `AGENTS
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | An open pesu-auth PR changes something the material names or describes           | Say so in the PR's Additional Notes; fix the material once it merges  |
 | The material is wrong about `dev` today                                          | Sections 1 to 6                                                       |
-| A pesu-dev/skills PR merged, and pesu-auth should have it before Dependabot's    | Section 6                                                             |
+| A pesu-dev/skills PR merged, and pesu-auth should have it                        | Section 6                                                             |
 | Working autonomously (`.agents/pesudev-skills/auth/docs/autonomous-workflow.md`) | List what is stale under Open items; open these PRs when a human asks |
 
 The material describes pesu-auth's `dev` branch, and pesu-dev/skills' CI checks it against `dev`, so
@@ -112,9 +112,18 @@ auth maintainers review it (`.github/CODEOWNERS`).
 
 ## 6. Bump the submodule here
 
-Once the pesu-dev/skills PR merges, Dependabot opens the bump here about three days later. To have
-it sooner, follow the second route under "Dependabot submodule bumps" in
-`.agents/pesudev-skills/auth/docs/ci-cd.md`:
+Once the pesu-dev/skills PR merges, the Update agent skills workflow opens the bump here within
+minutes ("Submodule bumps" in `.agents/pesudev-skills/auth/docs/ci-cd.md`). Look for it first:
+
+```bash
+gh pr list --repo pesu-dev/auth --head chore/bump-agent-skills
+gh run list --repo pesu-dev/auth --workflow update_skills.yml --limit 3
+```
+
+If it is there, a maintainer reviews and merges it, and nothing is left to do: never push to its
+branch, which the next run replaces. If it is not, ask the maintainer to start the workflow
+(`gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`). Only if that fails, open the
+bump by hand:
 
 ```bash
 git fetch origin && git switch -c chore/update-agent-skills origin/dev
@@ -126,10 +135,10 @@ git add .github/agents
 git commit -m "chore: update the agent skills to pesu-dev/skills <short-sha>"
 ```
 
-Then `bump-version`: this PR is not Dependabot's, so it raises the minor version like any other.
-Then `open-pull-request`, titled like the commit, with a description that lists the pesu-dev/skills
-PRs it brings in (`pesu-dev/skills#N`) and what each changes. If the branch name is taken on
-`origin`, add the short SHA to it.
+Then `bump-version`: only the automatic bumps are exempt, so this PR raises the minor version like
+any other. Then `open-pull-request`, titled like the commit, with a description that lists the
+pesu-dev/skills PRs it brings in (`pesu-dev/skills#N`) and what each changes. If the branch name is
+taken on `origin`, add the short SHA to it.
 
 ## Never
 
