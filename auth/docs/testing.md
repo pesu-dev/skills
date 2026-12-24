@@ -219,7 +219,12 @@ cleanup (`test_a_cancellation_during_the_close_still_closes`).
 - The OpenAPI and contract tests pass unchanged for a new route; they fail if its docs are missing
   (see `.agents/pesudev-skills/auth/docs/api-contract.md`).
 - `tests/unit/test_docs.py` passes: a new error class, CLI option or environment variable must be
-  in the tables in `docs/`, and every path a `docs/` page names must exist.
+  in the tables in `docs/`, a new error code in the README's "Errors" table too, and every path a
+  `docs/` page names must exist.
+- A new error class has its code in `ERROR_CODES` in `tests/unit/conftest.py`
+  (`tests/unit/test_error_codes.py` fails without it). An entry there is only ever added: a test
+  that fails because a code changed has found a breaking change, so do not edit the entry to pass
+  it.
 - A live test (`secret_required`) only when behaviour depends on PESU's real responses, and never
   with assertions on personal values other than those supplied in `TEST_*` variables.
 

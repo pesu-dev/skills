@@ -55,9 +55,9 @@ app/pesu.py             PESUAcademy: login and profile calls to PESU Academy, bu
 app/resilience.py       CircuitBreaker and Bulkhead between the logins and PESU Academy
 app/ratelimit.py        the /authenticate rate limits (per client IP, per username's failed logins), client_ip,
                         and their PESU_AUTH_* settings
-app/models/             RequestModel, ResponseModel, ProfileModel, MetricsModel, HealthModel (strict, camelCase);
-                        upstream.py: the shapes read from PESU Academy
-app/exceptions/         PESUAcademyError and subclasses (status code and fixed message live on the exception)
+app/models/             RequestModel, ResponseModel, ErrorResponseModel, ProfileModel, MetricsModel, HealthModel
+                        (strict, camelCase); upstream.py: the shapes read from PESU Academy
+app/exceptions/         PESUAcademyError and subclasses (status, code and fixed message live on the exception)
 app/metrics/            collector (families), middleware, Prometheus renderer, METRICS_TOKEN auth
 app/docs/               OpenAPI request/response examples per route (enforced by tests)
 app/templates/          playground.html, the API Explorer served at /
@@ -83,10 +83,11 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
    profile (gender and date of birth included) are logged at INFO by design, for tracing; that is
    not a defect. A client's IP address is personal data too: it is only ever a rate-limit key, held
    in memory. (`.agents/pesudev-skills/auth/docs/security.md`)
-1. **Errors are exceptions.** Raise a `PESUAcademyError` subclass with its fixed `message`, and put
-   the specifics in `detail=`, which only the log sees; the handlers render
-   `{status, message, timestamp}` for every error, 404 and 405 included. Validation failures are 400,
-   never 422 (422 means PESU's profile response could not be parsed).
+1. **Errors are exceptions.** Raise a `PESUAcademyError` subclass with its own `code` and fixed
+   `message`, and put the specifics in `detail=`, which only the log sees; the handlers render
+   `{status, code, message, timestamp}` for every error, 404 and 405 included. Callers branch on the
+   code, so never rename, remove or reuse one. Validation failures are 400, never 422 (422 means
+   PESU's profile response could not be parsed).
 1. **The API contract is camelCase, strict and documented.** Models use `alias_generator=to_camel`,
    `strict=True`, and request models `extra="forbid"`. Every route has tags, a docstring and an
    `app/docs/` module; `tests/unit/test_openapi_docs.py` enforces it. (`.agents/pesudev-skills/auth/docs/api-contract.md`)

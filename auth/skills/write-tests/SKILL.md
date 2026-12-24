@@ -54,9 +54,10 @@ fixtures, never at the top of a test file. Among them: `clock`, a fake monotonic
 instead of sleeping; `forwarded_for`, the `X-Forwarded-For` header the hosted environments send;
 and, for tests of `PESUAcademy`, `collector` (a fresh `MetricsCollector`), `pesu` (a `PESUAcademy`
 on it), `login_ok` (PESU accepting the login) and `clients` (a function that reads how many HTTP
-clients were created and closed). The autouse `_fresh_limits` in `tests/conftest.py` turns the rate
-limits off and gives every test new circuit breakers and a new bulkhead; a test of a limit installs
-its own (`.agents/pesudev-skills/auth/docs/testing.md`).
+clients were created and closed). For error classes, `make_error` builds an instance of any of them,
+and `exception_class` runs a test once for each. The autouse `_fresh_limits` in `tests/conftest.py`
+turns the rate limits off and gives every test new circuit breakers and a new bulkhead; a test of a
+limit installs its own (`.agents/pesudev-skills/auth/docs/testing.md`).
 
 ```python
 from unittest.mock import patch
@@ -83,6 +84,7 @@ def test_wrong_password_is_a_401_with_the_standard_body(mock_authenticate, clien
     assert response.status_code == 401
     body = response.json()
     assert body["status"] is False
+    assert body["code"] == "INVALID_CREDENTIALS"
     assert body["message"] == "Invalid username or password, or user does not exist."
     assert "timestamp" in body
 ```

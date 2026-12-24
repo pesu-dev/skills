@@ -28,12 +28,13 @@ is `null` rather than absent). Follow `change-api-models` for validators.
 
 ## 2. Docs module
 
-Create `app/docs/<name>.py` with an `ApiDocs(request_examples=..., response_examples=...)` and export
-it from `app/docs/__init__.py` (import and `__all__`). Document **every** status the route can
-return, each with `description`, `model` (`ResponseModel` for the error body) and `content` with an
-`example` (or named `examples`). At minimum the success response and 500. Copy the shape of
-`app/docs/health.py` (simple) or `app/docs/authenticate.py` (request examples and several errors).
-Examples must validate against their model: the tests check.
+Create `app/docs/<name>.py` with an `ApiDocs(request_examples=..., response_examples=...)` and
+export it from `app/docs/__init__.py` (import and `__all__`). Document **every** status the route
+can return, each with `description`, `model` (`ErrorResponseModel` for every error) and `content`
+with an `example` (or named `examples`), which for an error shows its `code` too. At minimum the
+success response and 500. Copy the shape of `app/docs/health.py` (simple) or
+`app/docs/authenticate.py` (request examples and several errors). Examples must validate against
+their model: the tests check.
 
 ## 3. Route
 
@@ -80,7 +81,8 @@ Never label by a raw path parameter value.
   standard body).
 - Run `uv run pytest tests/unit/test_openapi_docs.py tests/unit/test_openapi_contract.py -q`: they
   check the route is tagged, has a summary and description, documents success and 500, that examples
-  validate, and that every generated request gets a documented response. Fix the docs, not the tests.
+  validate and show the right error codes, and that every generated request gets a documented
+  response. Fix the docs, not the tests.
   Routes that take no input are also listed in `PAGES` in `tests/unit/conftest.py`.
 - If the endpoint calls PESU Academy, add a live test marked `secret_required`. It calls PESU only
   through `pesu_academy`, so the circuit breakers and the bulkhead apply, and checks the rate limits

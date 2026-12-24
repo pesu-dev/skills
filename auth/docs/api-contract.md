@@ -66,10 +66,15 @@ agree; tests fail when one of them misses a field.
 Every error (4xx and 5xx) is rendered by one of this API's exception handlers as:
 
 ```json
-{"status": false, "message": "<fixed, documented text>", "timestamp": "2024-07-28T22:30:10.103368+05:30"}
+{
+  "status": false,
+  "code": "INVALID_CREDENTIALS",
+  "message": "Invalid username or password, or user does not exist.",
+  "timestamp": "2024-07-28T22:30:10.103368+05:30"
+}
 ```
 
-| Code | Meaning                                                                                                               | Produced by                                                                                                     |
+| HTTP | Meaning                                                                                                               | Produced by                                                                                                     |
 | ---- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | 400  | The body or query failed validation, or the body could not be read                                                    | `validation_exception_handler` (`Could not validate request data - <loc>: <msg>; ...`), `RequestBodyParseError` |
 | 401  | Wrong credentials, or a missing or wrong metrics token                                                                | `AuthenticationError`, `MetricsAuthorizationError` (+ `WWW-Authenticate: Bearer`)                               |
@@ -81,10 +86,28 @@ Every error (4xx and 5xx) is rendered by one of this API's exception handlers as
 | 502  | PESU Academy unreachable, timed out, declined, or answered oddly                                                      | `UpstreamError` (the login), `ProfileFetchError` (the profile)                                                  |
 | 503  | PESU Academy was not called: a circuit breaker is open or its trial is under way, or every bulkhead slot stayed taken | `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` (each + `Retry-After`)                 |
 
-The message is part of the contract: it is the exception's fixed default. Specifics, such as the
-username or what PESU answered, go in the exception's `detail`, which only the log sees. This API
-never returns FastAPI's default 422 validation body or Starlette's `{"detail": ...}`; do not
-reintroduce either.
+The body is documented as `ErrorResponseModel` (`app/models/error.py`); `ResponseModel` is only the
+body of a successful `/authenticate`.
+
+**The `code` is the contract.** Callers branch on it, because a status can have more than one cause
+(the two 401s, the three 503s). Each exception class has a code of its own, and the README's
+"Errors" table lists them all with their statuses. A code is only ever added, never renamed, removed
+or reused:
+
+- `ErrorCode` in `app/exceptions/base.py` is a `Literal` of every code, so mypy rejects a mistyped
+  one. In `ErrorResponseModel` the field is a plain `str` whose description lists them, generated
+  from `ErrorCode`: published as an enum, it would make a client generated from the schema reject a
+  code added later.
+- Three codes belong to no class of ours: `VALIDATION_ERROR` (`validation_exception_handler`),
+  `INTERNAL_ERROR` (the base class's default and the catch-all handler) and `HTTP_ERROR` (any
+  framework error `http_error_handler` has no class for; nothing raises one today).
+- Malformed JSON reaches validation, so it is a `VALIDATION_ERROR`. `REQUEST_BODY_PARSE_ERROR` is
+  only for a body that cannot be read at all, such as JSON that is not valid UTF-8.
+
+The `message` is for people: the exception's fixed default, which may be reworded. Only a validation
+error's varies, since it names what was wrong. Specifics, such as the username or what PESU
+answered, go in the exception's `detail`, which only the log sees. This API never returns FastAPI's
+default 422 validation body or Starlette's `{"detail": ...}`; do not reintroduce either.
 
 `Retry-After` on the 429 and the 503s is a whole number of seconds, rounded up and at least 1
 (`_retry_after_header` in `app/exceptions/limits.py`), so a caller who waits that long is not turned
@@ -98,17 +121,23 @@ both limits; only the log's `detail` says which one was reached.
   and a description (its docstring), documents a success and a 500, and has an example and a schema
   for every response; examples validate against the models they name; request examples cover the
   username forms and field filtering; the documented 400, 401, 200, 308, 422, 429, 502 and 503
-  examples match what the running app returns; only the 429 and 503s document `Retry-After`, and it
-  matches a real response (`test_only_the_turned_away_responses_document_retry_after`,
+  examples match what the running app returns; every error is documented with `ErrorResponseModel`,
+  and every error example shows the code callers get
+  (`test_every_documented_error_example_has_the_code_callers_get`); only the 429 and 503s document
+  `Retry-After`, and it matches a real response
+  (`test_only_the_turned_away_responses_document_retry_after`,
   `test_a_documented_retry_after_matches_a_real_response`); no phantom `HTTPValidationError` 422
   appears and the real 422 is kept; the documented full profiles have every field and show nulls.
 - `tests/unit/test_openapi_contract.py`: Schemathesis sends generated requests, valid and invalid, to
   the app in process and checks every response's status, content type and body against the schema;
   `test_each_turned_away_request_is_documented` does the same for a real response from each
   limit (both 429s) and each 503 (both circuits and the bulkhead).
-- `tests/unit/test_docs.py` and `test_the_metrics_doc_describes_every_family`: the error table in
-  `docs/architecture.md`, the configuration table in `docs/development.md` and the metric rows in
-  `docs/metrics.md` list everything the code has.
+- `tests/unit/test_error_codes.py`: each exception class has the code pinned for it in `ERROR_CODES`
+  in `tests/unit/conftest.py`, no two share one, `ErrorCode` lists exactly the codes in use, and
+  each error is rendered with its code.
+- `tests/unit/test_docs.py` and `test_the_metrics_doc_describes_every_family`: the README's "Errors"
+  table, the error table in `docs/architecture.md`, the configuration table in `docs/development.md`
+  and the metric rows in `docs/metrics.md` list everything the code has.
 
 So a new route needs an `ApiDocs` module in `app/docs/`, exported from `app/docs/__init__.py`, passed
 as `responses=` (and `openapi_extra=` for request examples), plus `tags=[...]` and a docstring. See
@@ -124,16 +153,18 @@ The project version in `pyproject.toml` is the API version, published in `/opena
 - **Patch** (`x.y.Z+1`): anything (feature, fix, docs or tests) that was meant to be part of the last
   minor release but was missed or split out into its own pull request.
 - **Major** (`X+1.0.0`): anything backwards-incompatible: removing or renaming a request or response
-  field, changing a type, changing a status code a caller could branch on, rejecting input that used
-  to be accepted, or changing the default of `fmt`. Mark the commit `feat!:`/`fix!:` and call it out
+  field, changing a type, changing a status code a caller could branch on, renaming, removing or
+  reusing an error `code`, rejecting input that used to be accepted, or changing the default of
+  `fmt`. Mark the commit `feat!:`/`fix!:` and call it out
   in the PR. Precedents: v3.0.0 moved response keys to camelCase (#151); v4.0.0 removed "Know Your
   Class and Section" (#155); v5.0.0 moved to the mobile API, renamed `phone` to `mobile`, and made
   missing values null instead of absent (#241).
 
 Additive changes are compatible: a new optional request field, a new response or profile field
-(callers must tolerate unknown keys), a new route, a new metric. A new status for a new condition
-is too: 5.14.0 added the 429 and the 503s as a minor (pesu-dev/auth#272), and the README tells
-callers to wait `Retry-After` before trying again.
+(callers must tolerate unknown keys), a new route, a new metric, a new error `code` for a new
+condition, a reworded error message. A new status for a new condition is too: 5.14.0 added the 429
+and the 503s as a minor (pesu-dev/auth#272), and the README tells callers to wait `Retry-After`
+before trying again.
 
 `/metrics` is an operator view, not the `/authenticate` contract: changing a metric needs no major
 version, though the PR calls a breaking one out (`.agents/pesudev-skills/auth/docs/metrics.md`).

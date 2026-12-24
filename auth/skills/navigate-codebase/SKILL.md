@@ -17,7 +17,7 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 | How is the profile fetched and built?        | `PESUAcademy._fetch_profile` and `_build_profile` in `app/pesu.py`; the shapes in `app/models/upstream.py`                       |
 | Which profile fields exist?                  | `ProfileField` and `ProfileModel` in `app/models/profile.py`                                                                     |
 | What does the request accept?                | `RequestModel` in `app/models/request.py`                                                                                        |
-| Which status code does an error produce?     | The exception class in `app/exceptions/`; handlers in `app/app.py`                                                               |
+| Which status and code does an error have?    | The exception class in `app/exceptions/`; every code in `ErrorCode` in `app/exceptions/base.py`; handlers in `app/app.py`        |
 | Where are the rate limits?                   | `app/ratelimit.py`; checked in `authenticate` in `app/app.py` (`change-rate-limits`)                                             |
 | What happens when PESU is down or slow?      | `CircuitBreaker` and `Bulkhead` in `app/resilience.py`, used by `PESUAcademy.authenticate` (`change-upstream-client`)            |
 | What metrics exist?                          | `FAMILIES` in `app/metrics/collector.py`; `docs/metrics.md`                                                                      |
@@ -59,7 +59,8 @@ Commit messages in this repo explain *why* in depth. When code looks strange, `g
   `tests/functional/`.
 - **Metrics:** `docs/metrics.md` and `.agents/pesudev-skills/auth/docs/metrics.md` → `app/metrics/collector.py` → the recording site → `app/models/metrics.py`
   → `app/docs/metrics.py` → `tests/unit/test_metrics_*.py`.
-- **Errors:** `app/exceptions/` → handlers in `app/app.py` → `tests/unit/test_app_unit.py`,
+- **Errors:** `app/exceptions/` → handlers in `app/app.py` → `app/models/error.py` →
+  `tests/unit/test_error_codes.py`, `tests/unit/test_app_unit.py`,
   `tests/unit/test_authenticate_flow.py`.
 - **Concurrency/lifecycle:** `.agents/pesudev-skills/auth/docs/architecture.md` (the upstream client) → `app/pesu.py` top to bottom →
   the `*closed*`, `*cancel*` and `*concurrent*` tests in `tests/unit/test_pesu.py` and
