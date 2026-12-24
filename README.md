@@ -24,7 +24,7 @@ common/                        shared across pesu-dev
 │   └── <name> -> ../../common/skills/<name>  links to common skills it uses
 ├── docs/<topic>.md            optional: reference material agents read on demand
 └── agents/<role>.md           optional: role definitions (planner, reviewer, ...)
-.github/                       CODEOWNERS and the two workflows (see Checks)
+.github/                       CODEOWNERS and the workflows (see Checks)
 .pre-commit-config.yaml        the checks CI runs
 ```
 
@@ -217,10 +217,14 @@ example): agents would have two competing skills for the same task.
    project's folder. In the copy, replace `dev` if the default branch has another name, and remove
    what it does with `scripts/sync_agents.py` and `.github/agents/` unless the project generates
    Copilot wrappers (below). A version check then needs the same exception for
-   `pesu-dev-gh-app[bot]`. The workflow also merges its pull request once the project's CI passes:
-   copy `.github/scripts/check_skills_merge.py` with it, use the name of the project's own CI
-   workflow in its `workflow_run` trigger, and add the app to the bypass list of the project's
-   ruleset. To leave the merge to a maintainer instead, remove the trigger and the merge step.
+   `pesu-dev-gh-app[bot]`.
+
+   The workflow also merges its pull request once the project's CI passes. For that, copy
+   `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
+   the project's CI workflow in the `workflow_run` trigger. The branch needs a ruleset with required
+   checks and the app on its bypass list: without required checks, it never merges. To leave the
+   merge to a maintainer instead, remove the `workflow_run` trigger, the merge step and the call to
+   the script.
 
 1. Add the cloning instructions below to the project's README or `CONTRIBUTING.md`.
 
@@ -256,8 +260,8 @@ check. To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
-So the review here is the only one an `auth/` change gets. `main` requires an approval from the
-folder's owners in `.github/CODEOWNERS`.
+So the review here is the only one an `auth/` change gets. `main` requires an approval from an owner
+of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
 `tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s

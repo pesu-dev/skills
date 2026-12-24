@@ -65,19 +65,6 @@ A pesu-dev/skills change reaches `dev` through a pull request here. Three things
    request can be closed.
 1. **Anyone, by hand**, if neither did: `update-agent-skills`, section 6.
 
-When CI Checks pass on its pull request, Update agent skills runs again and merges it as the release
-app, whose place on the ruleset's bypass list skips the approval and the merge queue. The review was
-the one in pesu-dev/skills, where a code owner has to approve. The bypass would skip the required
-checks too, so `.github/scripts/check_skills_merge.py` reads them first. It lets through only the
-app's own pull request, not a draft, with one commit that is exactly the change the workflow would
-make and that passed every check the ruleset requires. Otherwise the pull request stays open:
-
-- **CI failed:** re-running it until it passes merges the pull request.
-- **To hold it:** a maintainer converts it to a draft and, once it is ready again, starts the
-  workflow.
-- **To undo it after the merge:** revert the change in pesu-dev/skills. A revert here lasts only
-  until the next change there.
-
 The first two need no version bump: they change only `.agents/` and `.github/`, which no image is
 built from, and the Version check exempts these two bots when they touch nothing else, on the PR, in
 the merge queue and on the push to `dev`. *Assigned to issue* exempts them as bots. A pull request
@@ -88,6 +75,22 @@ regenerated or `sync-agents` fails. Update agent skills does it. Dependabot cann
 workflow, whose pull request replaces Dependabot's. A bump that only changes role bodies, skills or
 docs passes as is.
 
+Update agent skills runs again when CI Checks pass on the pull request it opened, and merges it as
+the release app, whose place on the ruleset's bypass list skips the approval and the merge queue.
+The review was the one in pesu-dev/skills, where a code owner has to approve. The bypass would skip
+the required checks too, so `.github/scripts/check_skills_merge.py` reads them first. It lets
+through only the app's own pull request, not a draft, with one commit that is exactly the change the
+workflow would make and that passed every check the ruleset requires. Otherwise the pull request
+stays open.
+
+- **CI failed:** re-running it until it passes merges the pull request.
+- **CI passed, but it is still open:** the latest Update agent skills run says why. A maintainer
+  starts the workflow again to retry, or merges it like any other pull request.
+- **To hold one:** a maintainer converts it to a draft and, once it is ready again, starts the
+  workflow.
+- **To undo one that merged:** revert the change in pesu-dev/skills. A revert here lasts only until
+  the next change there.
+
 ## Deployment flow
 
 1. PR opened or updated → CI Checks on the PR (with the live tests), and Render builds a preview of
@@ -96,9 +99,10 @@ docs passes as is.
    it is removed when the PR closes. Because it starts as `staging`, a variable the PR's code
    requires there (as `PESU_AUTH_TRUSTED_PROXIES` is) must be set on pesuauth-dev before the preview
    builds, or the preview fails to start.
-1. PR merged into `dev` (through the merge queue, which runs CI Checks with the live tests again) →
-   CI Checks on `dev` → Deploy to Staging (`https://pesuauth-dev.onrender.com`). Render builds the
-   commit itself; staging publishes no image.
+1. PR merged into `dev` (through the merge queue, which runs CI Checks with the live tests again;
+   Update agent skills merges without it) → CI Checks on `dev` → Deploy to Staging
+   (`https://pesuauth-dev.onrender.com`). Render builds the commit itself; staging publishes no
+   image.
 1. A maintainer validates staging, then starts Deploy to Production on `dev`. It releases `dev`'s
    latest commit:
    1. **Checks:** CI Checks passed on that commit's push to `dev`, the version is newer than the
