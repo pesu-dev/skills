@@ -58,8 +58,10 @@ things can open it:
    there. Its author is the release app, `pesu-dev-gh-app[bot]`.
 1. **Dependabot** (`.github/dependabot.yml`), from its check each weekday, for anything the workflow
    missed. `cooldown` is 0 there because GitHub otherwise holds a new commit back for 3 days. While
-   the workflow's pull request is open, Dependabot may open a second one with the same update: merge
-   either, and Dependabot closes its own once `dev` has the commit.
+   the workflow's pull request is open, Dependabot may open a second one with the same update. Merge
+   the workflow's, and Dependabot closes its own once `dev` has the commit. If Dependabot's was merged
+   first, start the workflow again: it rebuilds its pull request if there is a newer commit, and
+   otherwise says there is nothing to do, and the pull request can be closed.
 1. **Anyone, by hand**, if neither did: `update-agent-skills`, section 6.
 
 The first two need no version bump: they change only `.agents/` and `.github/`, which no image is
