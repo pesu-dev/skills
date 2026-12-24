@@ -120,10 +120,12 @@ gh pr list --repo pesu-dev/auth --head chore/bump-agent-skills
 gh run list --repo pesu-dev/auth --workflow update_skills.yml --limit 3
 ```
 
-If it is there, a maintainer reviews and merges it, and nothing is left to do: never push to its
-branch, which the next run replaces. If it is not, ask the maintainer to start the workflow
-(`gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`). Only if that fails, open the
-bump by hand:
+If it is there, it merges itself once its CI passes, and nothing is left to do: never push to its
+branch, which stops the merge. If its CI fails, find out why (`fix-ci`): a flaky failure needs only
+a re-run, and anything the change broke is fixed in pesu-dev/skills, which updates the pull request.
+If there is no pull request and `dev` does not have the commit yet, ask the maintainer to start the
+workflow (`gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`). Only if that fails,
+open the bump by hand:
 
 ```bash
 git fetch origin && git switch -c chore/update-agent-skills origin/dev
