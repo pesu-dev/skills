@@ -24,7 +24,7 @@ common/                        shared across pesu-dev
 │   └── <name> -> ../../common/skills/<name>  links to common skills it uses
 ├── docs/<topic>.md            optional: reference material agents read on demand
 └── agents/<role>.md           optional: role definitions (planner, reviewer, ...)
-.github/                       CODEOWNERS and the two workflows (see Checks)
+.github/                       CODEOWNERS and the workflows (see Checks)
 .pre-commit-config.yaml        the checks CI runs
 ```
 
@@ -202,11 +202,29 @@ example): agents would have two competing skills for the same task.
        directory: /
        schedule:
          interval: daily
+       # Without this, GitHub holds every new commit back for 3 days
+       cooldown:
+         default-days: 0
        target-branch: dev
    ```
 
    Dependabot pushes its branches to the project repo itself, so the PR origin check accepts its
    pull requests. Workflows that require a version bump need an exception for `dependabot[bot]`.
+
+1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
+   copy `auth`'s `.github/workflows/update_skills.yml` to the project's default branch, the only one
+   it can be started on, and add a workflow here like `.github/workflows/notify_auth.yaml` for the
+   project's folder. In the copy, replace `dev` if the default branch has another name, and remove
+   what it does with `scripts/sync_agents.py` and `.github/agents/` unless the project generates
+   Copilot wrappers (below). A version check then needs the same exception for
+   `pesu-dev-gh-app[bot]`.
+
+   The workflow also merges its pull request once the project's CI passes. For that, copy
+   `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
+   the project's CI workflow in the `workflow_run` trigger. The branch needs a ruleset with required
+   checks and the app on its bypass list: without required checks, it never merges. To leave the
+   merge to a maintainer instead, remove the `workflow_run` trigger, the merge step and the call to
+   the script.
 
 1. Add the cloning instructions below to the project's README or `CONTRIBUTING.md`.
 
@@ -235,17 +253,23 @@ pinned checkout of this repo. Like the pesu-dev projects, clone this repo itself
 (`git clone https://github.com/pesu-dev/skills.git`), push a branch that is not `main` to it, and
 open the pull request from that branch to `main` (this repo has no `dev` branch, since nothing here
 is deployed). Forks are not accepted; pushing a branch needs write access, which the maintainers
-grant on request on PESU Discord. Once it merges, Dependabot opens a pull request in each
-project to bump the submodule. To try an unmerged change inside a project, run
+grant on request on PESU Discord. Once it merges, a pull request in each project bumps the
+submodule: in `auth`, `.github/workflows/notify_auth.yaml` has one opened within minutes of a change
+to `auth/`, and it merges itself once `auth`'s CI passes; Dependabot opens the others from its daily
+check. To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
+So the review here is the only one an `auth/` change gets. `main` requires an approval from an owner
+of the folder (`.github/CODEOWNERS`).
+
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
-`tools`), Dependabot's pull request fails the `sync-agents` check in every project that generates
-Copilot custom agents, and Dependabot cannot regenerate them. Follow up in each such project with a
-pull request from a branch of that project that bumps the submodule and regenerates the agents;
-`auth/docs/ci-cd.md` ("Dependabot submodule bumps") has the steps. Changes to a role's body need nothing:
-the wrappers only point at it.
+`tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s
+Update agent skills workflow does that in its pull request. Dependabot cannot, so its pull request
+fails the `sync-agents` check: in a project without that workflow, follow up with a pull request
+from a branch of that project that bumps the submodule and regenerates the agents. Section 6 of
+`auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need nothing: the
+wrappers only point at it.
 
 ## Checks
 

@@ -33,7 +33,7 @@ an agent needs to work within them.
 | Test suite & coverage           | `uv sync --locked --all-groups`, then `uv run python scripts/run_tests.py` with the 100% line and branch gate. The `TEST_*` secrets reach it on PRs, in the merge queue and on pushes to `dev`, so it runs the live tests there. Dependabot's PRs get no secrets and run the reduced suite, saying so in the run summary                                                                                  | `uv run python scripts/run_tests.py`                                                                                                                                      |
 | Build image on PR               | PRs only: the image builds for the PR's head commit (`pesu-dev/actions` `build_push_image.yml`, `push: false`)                                                                                                                                                                                                                                                                                            | `docker build . --tag pesu-auth-test`                                                                                                                                     |
 | Container security & smoke test | The image runs as UID 10001, answers `/health` within 60 seconds of starting (polled every second), then Docker reports its `HEALTHCHECK` `healthy` within another 60 seconds. On failure it prints the container logs                                                                                                                                                                                    | the Docker steps in the `run-locally` skill                                                                                                                               |
-| Version check                   | `.github/scripts/check_version_bump.py`: `project.version` is exactly one step above the base's, and `uv.lock` records the same version. A Dependabot pull request that changes only `.agents/` and `.github/` needs no bump. The job finds the pull request's author and changed files on every run (on the PR, in the merge queue and on the push to `dev`), so the exemption holds after the merge too | `python3 .github/scripts/check_version_bump.py --base-pyproject <(git show origin/dev:pyproject.toml) --head-pyproject pyproject.toml --head-lock uv.lock --base-ref dev` |
+| Version check                   | `.github/scripts/check_version_bump.py`: `project.version` is exactly one step above the base's, and `uv.lock` records the same version. A PR by Dependabot or Update agent skills changing only `.agents/` and `.github/` needs no bump. The job finds the PR's author and changed files every time (on the PR, in the merge queue and on the push to `dev`), so the exemption holds after the merge too | `python3 .github/scripts/check_version_bump.py --base-pyproject <(git show origin/dev:pyproject.toml) --head-pyproject pyproject.toml --head-lock uv.lock --base-ref dev` |
 | Greenlight - CI checks          | Fails if any job above failed or was cancelled (a skipped job passes)                                                                                                                                                                                                                                                                                                                                     | none                                                                                                                                                                      |
 
 The other workflows:
@@ -42,35 +42,54 @@ The other workflows:
 | ----------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Assignment Check (`assignment_check.yml`)       | PRs opened, edited, reopened or pushed to; the merge queue      | Job *Assigned to issue*: asks GitHub which issues the PR closes (`Closes #N`, `Fixes #N` or `Resolves #N` in its description, or a link under Development in its sidebar) and fails if there are none or the PR's author is not assigned to each. Maintainers (`admin` and `maintain` roles) and bots, Dependabot and Copilot's cloud agent included, are exempt, and merge-queue runs pass at once. A workflow of its own, so editing a description re-runs only this. Required, with *Greenlight - CI checks*, by the `repo rules` ruleset on `dev` and `main` |
 | Copilot Setup Steps (`copilot-setup-steps.yml`) | pushes and PRs that change it, manual dispatch                  | The environment GitHub Copilot's cloud agent starts in: checkout with the submodule, Python 3.14, `astral-sh/setup-uv`, `uv sync --locked --all-groups`, `contents: read`. No `TEST_*` secrets                                                                                                                                                                                                                                                                                                                                                                   |
+| Update agent skills (`update_skills.yml`)       | pesu-dev/skills' event; CI passing on its PR; manual on `dev`   | Moves the submodule to pesu-dev/skills' latest `main`, regenerates `.github/agents/`, and opens a pull request from `chore/bump-agent-skills`, or updates the open one. Once CI Checks pass on it, runs again and merges it. pesu-dev/skills sends the event when a merge there changes `auth/`. See "Submodule bumps"                                                                                                                                                                                                                                           |
 | Deploy to Staging (`deploy_staging.yml`)        | after CI Checks succeeds on a push to `dev`, or manual on `dev` | Skips if `dev` moved past the validated commit; otherwise deploys that commit to Render staging (`pesu-dev/actions` `deploy_render.yml`) and waits for it to go live                                                                                                                                                                                                                                                                                                                                                                                             |
 | Deploy to Production (`deploy_prod.yml`)        | manual, on `dev` only                                           | Checks, approval in the `promote-gate` environment, deploy with automatic rollback, release, then `main` fast-forwarded. See "Deployment flow"                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-Dependabot (`.github/dependabot.yml`) checks pesu-dev/skills `main` daily and opens a PR against
-`dev` once a new commit there is about three days old: GitHub applies a cooldown, though
-`dependabot.yml` sets none, and "Check for updates" does not skip it. To bump sooner, open the bump
-PR from a new branch (the second route under "Dependabot submodule bumps").
+## Submodule bumps
 
-## Dependabot submodule bumps
+A pesu-dev/skills change reaches `dev` through a pull request here. Three things can open it:
 
-Dependabot's PRs come from a branch in `pesu-dev/auth` itself, like everyone's, so the PR source
-checker accepts them. They need no version bump: they change only `.agents/` and `.github/`, which
-no image is built from, and the Version check exempts a Dependabot PR that touches nothing else, on
-the PR, in the merge queue and on the push to `dev`. *Assigned to issue* exempts them as bots.
+1. **Update agent skills**, within minutes of the merge there. pesu-dev/skills' Notify auth workflow
+   starts it, and a maintainer can too:
+   `gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`. There is one such pull
+   request at a time: a newer commit updates it, replacing whatever was pushed to its branch, so
+   never push there. Its author is the release app, `pesu-dev-gh-app[bot]`, and it merges itself
+   (below).
+1. **Dependabot** (`.github/dependabot.yml`), from its check each weekday, for anything the workflow
+   missed. `cooldown` is 0 there because GitHub otherwise holds a new commit back for 3 days. A
+   maintainer merges these. While the workflow's pull request is open, Dependabot may open a second
+   one with the same update. Get the workflow's merged, and Dependabot closes its own once `dev` has
+   the commit. If Dependabot's was merged first, start the workflow again: it rebuilds its pull
+   request if there is a newer commit, and otherwise says there is nothing to do, and the pull
+   request can be closed.
+1. **Anyone, by hand**, if neither did: `update-agent-skills`, section 6.
 
-If the bump adds or removes a role or changes a role's frontmatter, `sync-agents` fails on it,
-because `.github/agents/` is out of date. Dependabot cannot fix that. Either:
+The first two need no version bump: they change only `.agents/` and `.github/`, which no image is
+built from, and the Version check exempts these two bots when they touch nothing else, on the PR, in
+the merge queue and on the push to `dev`. *Assigned to issue* exempts them as bots. A pull request
+opened by hand bumps the version like any other.
 
-- a maintainer checks out the Dependabot branch, runs `uv run python scripts/sync_agents.py`, and
-  pushes the regenerated agents to it. No version bump: the pull request is still Dependabot's and
-  still changes only `.agents/` and `.github/`; or
-- anyone opens a pull request from a new branch that bumps the submodule to the same commit
-  (`git -C .agents/pesudev-skills checkout <sha>`, then `git add .agents/pesudev-skills`), runs the
-  script, commits `.github/agents/`, and bumps the version as for any pull request (it is not
-  Dependabot's, so the Version check asks for one). Dependabot closes its own pull request once
-  `dev` already has that commit.
+If the bump adds or removes a role or changes a role's frontmatter, `.github/agents/` has to be
+regenerated or `sync-agents` fails. Update agent skills does it. Dependabot cannot, so start the
+workflow, whose pull request replaces Dependabot's. A bump that only changes role bodies, skills or
+docs passes as is.
 
-Agents take the second route (`update-agent-skills`, section 6): they push only to branches they
-created. A bump that only changes role bodies, skills or docs passes as is.
+Update agent skills runs again when CI Checks pass on the pull request it opened, and merges it as
+the release app, whose place on the ruleset's bypass list skips the approval and the merge queue.
+The review was the one in pesu-dev/skills, where a code owner has to approve. The bypass would skip
+the required checks too, so `.github/scripts/check_skills_merge.py` reads them first. It lets
+through only the app's own pull request, not a draft, with one commit that is exactly the change the
+workflow would make and that passed every check the ruleset requires. Otherwise the pull request
+stays open.
+
+- **CI failed:** re-running it until it passes merges the pull request.
+- **CI passed, but it is still open:** the latest Update agent skills run says why. A maintainer
+  starts the workflow again to retry, or merges it like any other pull request.
+- **To hold one:** a maintainer converts it to a draft and, once it is ready again, starts the
+  workflow.
+- **To undo one that merged:** revert the change in pesu-dev/skills. A revert here lasts only until
+  the next change there.
 
 ## Deployment flow
 
@@ -80,9 +99,10 @@ created. A bump that only changes role bodies, skills or docs passes as is.
    it is removed when the PR closes. Because it starts as `staging`, a variable the PR's code
    requires there (as `PESU_AUTH_TRUSTED_PROXIES` is) must be set on pesuauth-dev before the preview
    builds, or the preview fails to start.
-1. PR merged into `dev` (through the merge queue, which runs CI Checks with the live tests again) →
-   CI Checks on `dev` → Deploy to Staging (`https://pesuauth-dev.onrender.com`). Render builds the
-   commit itself; staging publishes no image.
+1. PR merged into `dev` (through the merge queue, which runs CI Checks with the live tests again;
+   Update agent skills merges without it) → CI Checks on `dev` → Deploy to Staging
+   (`https://pesuauth-dev.onrender.com`). Render builds the commit itself; staging publishes no
+   image.
 1. A maintainer validates staging, then starts Deploy to Production on `dev`. It releases `dev`'s
    latest commit:
    1. **Checks:** CI Checks passed on that commit's push to `dev`, the version is newer than the

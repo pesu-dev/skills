@@ -47,6 +47,7 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | `scripts/sync_agents.py`                | Generates `.github/agents/` from the roles in the submodule; `--check` is the `sync-agents` hook                      |
 | `.github/agents/*.agent.md`             | GitHub Copilot custom agents, one generated wrapper per role; never edited by hand                                    |
 | `.github/scripts/check_version_bump.py` | Used by the *Version check* job                                                                                       |
+| `.github/scripts/check_skills_merge.py` | Decides whether the Update agent skills workflow may merge its own pull request                                       |
 
 ## Module singletons and patch points
 

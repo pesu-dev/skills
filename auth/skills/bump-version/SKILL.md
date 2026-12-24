@@ -52,9 +52,8 @@ with an upgrade flag or a changed dependency; inspect `git diff uv.lock` and kee
 in their own commit with their own justification. If it rewrote the `revision` line, your uv is older
 than CI's: `uv self update`, then relock. Never edit `uv.lock` by hand.
 
-Dependabot's submodule bumps need no version bump: the check exempts a Dependabot pull request that
-changes only `.agents/` and `.github/`, which no image is built from. That still holds when a
-maintainer pushes regenerated `.github/agents/` onto Dependabot's branch, and in the merge queue and
-on the push to `dev`, because the job finds the pull request's author and changed files each
-time. A PR from another branch that supersedes Dependabot's is not Dependabot's, so it bumps the
-version like any other.
+The submodule bumps that Dependabot and the Update agent skills workflow open need no version bump:
+the check exempts those two bots' pull requests while they change only `.agents/` and `.github/`,
+which no image is built from. That also holds in the merge queue and on the push to `dev`, because
+the job finds the pull request's author and changed files each time. A submodule bump you open
+yourself raises the version like any other PR.

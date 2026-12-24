@@ -115,6 +115,12 @@ security relevant.
   environments. Grant write access deliberately. *CI Checks* runs with a read-only `GITHUB_TOKEN`
   (plus `packages: write` for the image build) so that a PR's unreviewed code cannot write to the
   repository through it; keep it that way.
+- **Agent instructions are reviewed once, in pesu-dev/skills.** What merges there reaches `dev` here
+  within minutes with no second approval (`.agents/pesudev-skills/auth/docs/ci-cd.md`, "Submodule
+  bumps"), and coding agents follow it with the access of whoever runs them. So `main` there
+  requires a code owner's approval, for `auth/` an auth maintainer's; only an admin can skip it.
+  Review a change to it like code: a command it tells an agent to run, or a rule it relaxes, takes
+  effect for everyone.
 - **PR previews.** Render deploys every PR to `https://pesuauth-dev-pr-<n>.onrender.com` with
   pesuauth-dev's environment variables, `METRICS_TOKEN` included, before anyone has reviewed it.
   Never sign in to a preview with your own PESU credentials: the PR's code could log them. Use the
