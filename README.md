@@ -24,7 +24,7 @@ common/                        shared across pesu-dev
 │   └── <name> -> ../../common/skills/<name>  links to common skills it uses
 ├── docs/<topic>.md            optional: reference material agents read on demand
 └── agents/<role>.md           optional: role definitions (planner, reviewer, ...)
-.github/                       CODEOWNERS and the two workflows (see Checks)
+.github/                       CODEOWNERS and the workflows (see Checks)
 .pre-commit-config.yaml        the checks CI runs
 ```
 
@@ -219,6 +219,13 @@ example): agents would have two competing skills for the same task.
    Copilot wrappers (below). A version check then needs the same exception for
    `pesu-dev-gh-app[bot]`.
 
+   The workflow also merges its pull request once the project's CI passes. For that, copy
+   `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
+   the project's CI workflow in the `workflow_run` trigger. The branch needs a ruleset with required
+   checks and the app on its bypass list: without required checks, it never merges. To leave the
+   merge to a maintainer instead, remove the `workflow_run` trigger, the merge step and the call to
+   the script.
+
 1. Add the cloning instructions below to the project's README or `CONTRIBUTING.md`.
 
 1. Optional, if the project has roles: generate Copilot wrappers for them as described in
@@ -248,9 +255,13 @@ open the pull request from that branch to `main` (this repo has no `dev` branch,
 is deployed). Forks are not accepted; pushing a branch needs write access, which the maintainers
 grant on request on PESU Discord. Once it merges, a pull request in each project bumps the
 submodule: in `auth`, `.github/workflows/notify_auth.yaml` has one opened within minutes of a change
-to `auth/`, and Dependabot opens the others from its daily check. To try an unmerged change inside a
-project, run `git -C .agents/pesudev-skills fetch origin <branch>` and then
+to `auth/`, and it merges itself once `auth`'s CI passes; Dependabot opens the others from its daily
+check. To try an unmerged change inside a project, run
+`git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
+
+So the review here is the only one an `auth/` change gets. `main` requires an approval from an owner
+of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
 `tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s

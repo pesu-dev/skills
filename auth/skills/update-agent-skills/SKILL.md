@@ -107,8 +107,8 @@ gh pr create --repo pesu-dev/skills --base main --head docs/auth-<slug> \
 
 The branch is one of pesu-dev/skills' own, not `main`, and the PR targets `main`; its origin check
 fails anything else. The description says what pesu-auth change made the material stale
-(`pesu-dev/auth#N`), what each file now says, what sections 3 and 4 ran, and anything left over. The
-auth maintainers review it (`.github/CODEOWNERS`).
+(`pesu-dev/auth#N`), what each file now says, what sections 3 and 4 ran, and anything left over. One
+of the auth maintainers has to approve it (`.github/CODEOWNERS`), and nobody reviews it again here.
 
 ## 6. Bump the submodule here
 
@@ -116,12 +116,15 @@ Once the pesu-dev/skills PR merges, the Update agent skills workflow opens the b
 minutes ("Submodule bumps" in `.agents/pesudev-skills/auth/docs/ci-cd.md`). Look for it first:
 
 ```bash
-gh pr list --repo pesu-dev/auth --head chore/bump-agent-skills
+gh pr list --repo pesu-dev/auth --head chore/bump-agent-skills --state all --limit 3
 gh run list --repo pesu-dev/auth --workflow update_skills.yml --limit 3
 ```
 
-If it is there, a maintainer reviews and merges it, and nothing is left to do: never push to its
-branch, which the next run replaces. If it is not, ask the maintainer to start the workflow
+The pull request's title names the pesu-dev/skills commit. If there is one for the merged commit or
+a later one, it merges itself once its CI passes, and nothing is left to do: never push to its
+branch, which stops the merge. If its CI fails, find out why (`fix-ci`): a flaky failure needs only
+a re-run, and anything the change broke is fixed in pesu-dev/skills, which updates the pull request.
+If there is none, ask the maintainer to start the workflow
 (`gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`). Only if that fails, open the
 bump by hand:
 

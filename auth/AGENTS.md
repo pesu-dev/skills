@@ -70,7 +70,7 @@ tests/integration/      whole app via TestClient, real lifespan
 scripts/run_tests.py    test runner used by pre-commit and CI
 scripts/sync_agents.py  generates .github/agents/ (Copilot custom agents) from the roles
 scripts/benchmark/      load benchmarks and their analysis
-.github/                workflows (CI Checks, deploys), PR/issue templates, CONTRIBUTING, version-check script
+.github/                workflows (CI Checks, deploys), PR/issue templates, CONTRIBUTING, the workflows' scripts
 .github/agents/         generated Copilot custom agents, one per role (never edit by hand)
 ```
 
