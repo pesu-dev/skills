@@ -36,6 +36,8 @@ completeness and scope.
 
 - camelCase on the wire, strict models, `extra="forbid"` on requests.
 - Status codes follow the table; errors raised as `PESUAcademyError` subclasses; standard error body.
+- Every new error class has a `code` of its own; no existing code renamed, removed or reused, in
+  `ErrorCode` or in the tests' `ERROR_CODES`.
 - Is anything backwards-incompatible? If yes: major bump, `!` commit, called out in the PR.
 
 **Upstream client** (`change-upstream-client` invariants), if `app/pesu.py` or `app/models/upstream.py` changed

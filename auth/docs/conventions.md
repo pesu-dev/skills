@@ -94,10 +94,11 @@ in `app/metrics/auth.py`, the `finally` comment in `record_request_metrics`.
   dumped with `by_alias=True`. Python attribute names stay snake_case.
 - Models are `strict=True`. Request models are `extra="forbid"` so unknown or deprecated keys are a
   400, not silently ignored.
-- Every error body is `{status: false, message, timestamp}`. Raise a `PESUAcademyError` subclass to
-  produce one; never build error `JSONResponse`s in routes. Leave `message` as the class's fixed
-  default and put the specifics (the username, what PESU answered) in `detail=`, which only the log
-  sees.
+- Every error body is `{status: false, code, message, timestamp}`. Raise a `PESUAcademyError`
+  subclass to produce one; never build error `JSONResponse`s in routes. The class sets the `code`,
+  annotated `code: ErrorCode = ...`: without the annotation mypy narrows it to that one value, and a
+  subclass cannot set its own. Leave `message` as the class's fixed default and put the specifics
+  (the username, what PESU answered) in `detail=`, which only the log sees.
 - A profile value PESU has not got is `null`, never absent and never a placeholder; values are
   returned as PESU sends them (`.agents/pesudev-skills/auth/docs/upstream.md`).
 - Every route has `tags=[...]`, `responses=<docs>.response_examples`, a docstring (it becomes the

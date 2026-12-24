@@ -47,8 +47,8 @@ redeploys the commit that was live. The settings production needs are in the rep
 
 Summarise the release for the maintainer, in three groups, each change with its PR:
 
-- **Callers of `/authenticate`:** new or changed status codes, messages, headers such as
-  `Retry-After`, fields and validation. Compare
+- **Callers of `/authenticate`:** new or changed status codes, error codes, messages,
+  headers such as `Retry-After`, fields and validation. Compare
   `git diff origin/main origin/dev -- README.md app/docs/ app/models/`.
 - **Operators:** `/metrics` (new families, labels, or a changed shape in the JSON view), settings,
   log lines, `/health`.

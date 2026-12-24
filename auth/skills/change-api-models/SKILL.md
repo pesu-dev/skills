@@ -7,7 +7,8 @@ description: Change pesu-auth request, response or profile models - add, rename,
 
 Models: `app/models/request.py` (`RequestModel`), `app/models/response.py` (`ResponseModel`),
 `app/models/profile.py` (`ProfileModel`), `app/models/metrics.py` (`MetricsModel`, see `add-metric`),
-`app/models/health.py` (`HealthModel`, the `/health` body).
+`app/models/health.py` (`HealthModel`, the `/health` body), `app/models/error.py`
+(`ErrorResponseModel`, the body of every error; a new error code is `add-error-type`).
 Contract rules: `.agents/pesudev-skills/auth/docs/api-contract.md`.
 
 ## 1. Decide compatibility first
@@ -26,6 +27,9 @@ Contract rules: `.agents/pesudev-skills/auth/docs/api-contract.md`.
 - `strict=True` stays on. If one field genuinely needs lax parsing, relax only that field with
   `Field(..., strict=False)` and a comment explaining why (precedent: `ResponseModel.timestamp`).
 - Request models keep `extra="forbid"`, so unknown and removed keys are a 400.
+- A response value that will gain new members, such as an error's `code`, is a plain `str` whose
+  description lists them, not a `Literal`: a client generated from an enum rejects a value added
+  later.
 - Every field: `title`, `description`, `json_schema_extra={"example": ...}`.
 - Validators are `@field_validator` classmethods with a docstring, raising `ValueError` with a
   message a caller can act on; the 400 message is built from it (`body.<field>: Value error, <msg>`).
@@ -51,6 +55,9 @@ For a response field:
 - `ResponseModel` (or `ProfileModel`), the code that fills it, `app/docs/authenticate.py` response
   examples (validated against `ResponseModel`), README "Response Object"/`ProfileObject` tables and
   the full request and response under "Integrating your application with the PESUAuth API".
+
+For a field of the error body: `ErrorResponseModel`, `_error_response` in `app/app.py`, which builds
+every error, every error example in `app/docs/`, and the README's "Errors" section.
 
 ## 4. Removing or renaming (breaking)
 

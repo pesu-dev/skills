@@ -27,12 +27,13 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | `app/resilience.py`                     | `CircuitBreaker` and `Bulkhead` between the logins and PESU Academy, and their constants                              |
 | `app/ratelimit.py`                      | The `/authenticate` rate limits, `client_ip`, `require_trusted_proxies` and the five rate-limit settings              |
 | `app/models/request.py`                 | `RequestModel`, the `/authenticate` body                                                                              |
-| `app/models/response.py`                | `ResponseModel`, the `/authenticate` body (also the documented error body)                                            |
+| `app/models/response.py`                | `ResponseModel`, the body of a successful `/authenticate`                                                             |
+| `app/models/error.py`                   | `ErrorResponseModel`, the body of every error, on every route                                                         |
 | `app/models/profile.py`                 | `ProfileField` (the field names a caller can request) and `ProfileModel`                                              |
 | `app/models/upstream.py`                | The shapes read from PESU Academy: `LoginResponse`, `ProfileResponse`, `StudentInfo`, `StudentPhoto`, `ErrorEnvelope` |
 | `app/models/metrics.py`                 | `MetricsModel` and friends: the `/metrics?fmt=json` view, built from a snapshot                                       |
 | `app/models/health.py`                  | `HealthModel`, the `/health` body, and `Environment`, the values `PESU_AUTH_ENVIRONMENT` may take                     |
-| `app/exceptions/base.py`                | `PESUAcademyError(message, status_code, headers, detail)`, the base of every handled error                            |
+| `app/exceptions/base.py`                | `PESUAcademyError(message, status_code, headers, detail, code)`, the base of every handled error, and `ErrorCode`     |
 | `app/exceptions/authentication.py`      | `AuthenticationError` 401, `UpstreamError` 502, `ProfileFetchError` 502, `ProfileParseError` 422                      |
 | `app/exceptions/request.py`             | `RequestBodyParseError` 400, `RouteNotFoundError` 404, `MethodNotAllowedError` 405                                    |
 | `app/exceptions/metrics.py`             | `MetricsAuthorizationError` 401 with `WWW-Authenticate: Bearer`                                                       |
@@ -113,17 +114,24 @@ must stay true of the code (the `change-upstream-client` skill has the full list
 
 - Raise a `PESUAcademyError` subclass for every expected failure; never return error dicts or build
   error `JSONResponse`s in routes.
-- `message` is what the caller sees: the exception's fixed default, part of the contract. `detail` is
-  for the log: the username, what PESU answered. `pesu_exception_handler` logs `detail or message`
-  and returns `message`.
+- `code` is what callers branch on: a class attribute, one per class, never renamed or reused
+  (`.agents/pesudev-skills/auth/docs/api-contract.md`). The base class's is `INTERNAL_ERROR`, and
+  its `code=` argument overrides it for one instance.
+- `message` is what a person reads: the exception's fixed default. `detail` is for the log: the
+  username, what PESU answered. `pesu_exception_handler` logs `detail or message` and returns `code`
+  and `message`.
+- The three handlers that render an error build its body with `_error_response` in `app/app.py`, so
+  its shape is defined in one place.
 - Severity follows the status: 4xx is the caller's problem (logged at WARNING, no traceback); 5xx is
   ours or upstream's (`logging.exception`).
 - 502 means PESU Academy did not answer with what we expected; 422 is reserved for a profile response
   we could not parse (their API changed); 500 is a bug.
 - `http_error_handler` turns the framework's own `HTTPException`s into ours: 404
   `RouteNotFoundError`, 405 `MethodNotAllowedError` (with an `Allow` header built from every route
-  matching the path), 400 `RequestBodyParseError` (a body FastAPI cannot read at all). So every error
-  has the standard body and is counted under its own class.
+  matching the path), 400 `RequestBodyParseError` (a body FastAPI cannot read at all). Any other
+  status, which nothing raises today, becomes a plain `PESUAcademyError` with the code `HTTP_ERROR`,
+  so that a 4xx is never labelled `INTERNAL_ERROR`. So every error has the standard body and is
+  counted under its class.
 - `headers` on the exception go straight to the response (the metrics 401, the 405, and the
   `Retry-After` of the 429 and the 503s use it).
 - Each handler increments `errors_total{type=<exception class>}` exactly once. The middleware counts
@@ -144,7 +152,7 @@ so route labels are read afterwards.
 replaces `app.openapi` with `_openapi_without_phantom_validation_errors`, which:
 
 - deletes the auto-generated 422 `HTTPValidationError` responses (this API returns 400 instead) but
-  keeps the real `/authenticate` 422, documented with `ResponseModel`;
+  keeps the real `/authenticate` 422, documented with `ErrorResponseModel`;
 - puts each route's documented examples back as written (`_restore_documented_examples`), because
   FastAPI drops every null from the schema, which would show a field with no value as absent.
 

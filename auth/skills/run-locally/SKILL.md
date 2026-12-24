@@ -34,12 +34,12 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" localhost:5000/readme  
 curl -s localhost:5000/metrics | head -5                                  # Prometheus text
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | grep -A2 upstreamCircuitState   # login and profile_fetch 0: closed
 curl -s "localhost:5000/metrics?fmt=json" | python -m json.tool | head -20
-curl -s "localhost:5000/metrics?fmt=xml"                                  # 400, standard error body
-curl -s localhost:5000/nope                                               # 404, standard error body
+curl -s "localhost:5000/metrics?fmt=xml"                                  # 400 VALIDATION_ERROR, standard error body
+curl -s localhost:5000/nope                                               # 404 ROUTE_NOT_FOUND, standard error body
 curl -s -X POST localhost:5000/authenticate -H 'Content-Type: application/json' \
-  -d '{"username": "", "password": "x"}'                                  # 400 validation body
+  -d '{"username": "", "password": "x"}'                                  # 400 VALIDATION_ERROR
 curl -s -X POST localhost:5000/authenticate -H 'Content-Type: application/json' \
-  -d '{"username": "INVALID_USER", "password": "wrong"}'                  # 401 (real PESU call)
+  -d '{"username": "INVALID_USER", "password": "wrong"}'                  # 401 INVALID_CREDENTIALS (real PESU call)
 ```
 
 A real login with the test account (do not print the response's profile values into logs or
@@ -54,8 +54,8 @@ curl -s -X POST localhost:5000/authenticate -H 'Content-Type: application/json' 
 
 That prints the status and which fields came back null, never the values.
 
-With `METRICS_TOKEN` set: `/metrics` without a header is 401 with `WWW-Authenticate: Bearer`
-(`curl -si`), and `-H "Authorization: Bearer local-secret"` is 200.
+With `METRICS_TOKEN` set: `/metrics` without a header is 401 `METRICS_TOKEN_INVALID` with
+`WWW-Authenticate: Bearer` (`curl -si`), and `-H "Authorization: Bearer local-secret"` is 200.
 
 ## Docker (what the CI container checks verify)
 
