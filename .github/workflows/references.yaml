@@ -1,8 +1,8 @@
 name: Reference Checks
 
-# A project folder describes its repository's dev branch, which changes without this repository changing,
-# so the check also runs weekly and on demand, against any branch. A new project is one more entry in the
-# matrix and in the dispatch options.
+# A project folder describes its repository's default branch (dev or main), which changes without this
+# repository changing, so the check also runs weekly and on demand, against any branch. A new project is one
+# more entry in the matrix and in the dispatch options.
 on:
   push:
     branches: [ main ]
@@ -14,11 +14,11 @@ on:
       project:
         description: The project folder to check, or all of them
         type: choice
-        options: [ all, auth, ask-pesu ]
+        options: [ all, auth, ask-pesu, oauth2 ]
         default: all
       ref:
-        description: The branch, tag or commit of that project to check it against (dev for all)
-        default: dev
+        description: The branch, tag or commit of that project to check it against (its default branch if empty, and for all)
+        default: ""
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [ auth, ask-pesu ]
+        project: [ auth, ask-pesu, oauth2 ]
 
     env:
       SELECTED: ${{ inputs.project == null || inputs.project == 'all' || inputs.project == matrix.project }}
@@ -47,7 +47,8 @@ jobs:
         if: env.SELECTED == 'true'
         with:
           repository: pesu-dev/${{ matrix.project }}
-          ref: ${{ inputs.project == matrix.project && inputs.ref || 'dev' }}
+          # Empty is the default branch
+          ref: ${{ inputs.project == matrix.project && inputs.ref || '' }}
           path: project
           persist-credentials: false
 

@@ -1,0 +1,38 @@
+name: Notify oauth2
+
+# pesu-dev/oauth2 mounts this repository as a submodule and uses oauth2/ and the shared common/ from it. When a
+# merge changes either, this starts the Update agent skills workflow there, which opens the pull request that moves the
+# submodule, and merges it once CI passes. If it does not run, the daily update check (notify_daily.yaml) starts it instead.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "common/**"
+      - "oauth2/**"
+  workflow_dispatch:
+
+# Everything goes through the app's token
+permissions: {}
+
+jobs:
+  notify-oauth2:
+    runs-on: ubuntu-latest
+    if: github.ref_name == 'main'
+
+    steps:
+      # GITHUB_TOKEN cannot reach another repository. The app can do more than this needs, so the token is limited to
+      # what sending the event takes.
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: pesu-dev
+          repositories: oauth2
+          permission-contents: write
+
+      - name: Start Update agent skills in pesu-dev/oauth2
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh api repos/pesu-dev/oauth2/dispatches -f event_type=skills-updated

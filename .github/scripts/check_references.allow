@@ -41,3 +41,22 @@ ask-pesu start_line
 
 # A report populate_db.py writes when points are missing
 ask-pesu missing_points.json
+
+# Naming styles, in the conventions
+oauth2 PascalCase
+oauth2 UPPER_SNAKE
+oauth2 snake_case
+
+# Names oauth2 does not use: where the first design kept its settings, a React property and a trigger to
+# stay away from, a prefix that would send a secret to browsers, and a setting pnpm would need
+oauth2 src/config.py
+oauth2 dangerouslySetInnerHTML
+oauth2 pull_request_target
+oauth2 NEXT_PUBLIC_
+oauth2 onlyBuiltDependencies
+
+# In an error message from MongoDB's driver
+oauth2 querySrv
+
+# A GitHub API field, in review-pull-request
+oauth2 start_line

@@ -3,7 +3,7 @@
 Usage: python .github/scripts/check_references.py <project> <checkout>
 
 <project> is the project's folder in this repository (auth), and <checkout> a clone of the repository it
-describes (pesu-dev/auth, at dev). Every inline code span in <project>/**/*.md outside code blocks is read,
+describes (pesu-dev/auth, at its default branch). Every inline code span in <project>/**/*.md outside code blocks is read,
 and three kinds of span are checked:
 
 - a path (`app/pesu.py`, `tests/unit/`, `.agents/pesudev-skills/auth/docs/testing.md`) exists in the
@@ -54,6 +54,7 @@ FILE_SUFFIXES = {
     ".ts",
     ".tsx",
     ".js",
+    ".mjs",
     ".css",
     ".ipynb",
 }

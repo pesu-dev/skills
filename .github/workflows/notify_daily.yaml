@@ -25,7 +25,7 @@ jobs:
       # A project that cannot be told does not stop the others
       fail-fast: false
       matrix:
-        project: [ auth, ask-pesu ]
+        project: [ auth, ask-pesu, oauth2 ]
 
     steps:
       # GITHUB_TOKEN cannot reach another repository. The app can do more than this needs, so the token is limited to
