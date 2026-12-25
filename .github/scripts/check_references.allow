@@ -29,3 +29,15 @@ auth pullRequestReviewId
 # The endings Prometheus gives metric names, in the naming rules
 auth _total
 auth _seconds
+
+# Python and GitHub Actions names that ask-pesu does not use: how to call its code without the pipeline,
+# and a trigger to stay away from
+ask-pesu __new__
+ask-pesu SimpleNamespace
+ask-pesu pull_request_target
+
+# A GitHub API field, in review-pull-request
+ask-pesu start_line
+
+# A report populate_db.py writes when points are missing
+ask-pesu missing_points.json

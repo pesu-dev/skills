@@ -8,8 +8,8 @@ A project's contributors get this repo through the submodule; clone it only to c
 
 Everything is plain Markdown in agent-neutral formats: `AGENTS.md` for instructions,
 [Agent Skills](https://agentskills.io) (`SKILL.md`) for skills, and plain Markdown files for roles.
-Nothing in it is generated, and contributing needs no scripts: the one script here is CI's
-reference check (see [Checks](#checks)).
+Nothing in it is generated, and contributing needs no scripts: apart from the few that a skill uses,
+the one script here is CI's reference check (see [Checks](#checks)).
 
 ## Layout
 
@@ -32,6 +32,9 @@ common/                        shared across pesu-dev
 ten reference docs, ten roles and 31 skills that together let an agent take a change from an issue
 to an open pull request on its own. Start a new project by reading it and copying the parts that
 fit.
+
+**`ask-pesu/`** shows the same for a monorepo with a frontend, no Python test suite and thorough docs
+of its own: nine short reference docs that point to the project's, ten roles and 29 skills.
 
 ## How a project repo uses this
 
@@ -66,10 +69,10 @@ there: the role's frontmatter, copied verbatim, and a short body telling the age
 role file in `.agents/pesudev-skills/<project>/agents/`. The role file stays the only definition.
 
 The wrappers are generated and drift-checked in the project repo, never written by hand: `auth`
-does it with `scripts/sync_agents.py` and a pre-commit hook that runs the script with `--check`. A
-submodule bump that changes a role's frontmatter fails that check until the wrappers are
-regenerated (see "Changing anything"). Copilot's cloud agent also needs the submodule checked out, which the project's
-`.github/workflows/copilot-setup-steps.yml` does.
+and `ask-pesu` do it with `scripts/sync_agents.py` and a pre-commit hook that runs the script with
+`--check`. A submodule bump that changes a role's frontmatter fails that check until the wrappers
+are regenerated (see "Changing anything"). Copilot's cloud agent also needs the submodule checked
+out, which the project's `.github/workflows/copilot-setup-steps.yml` does.
 
 ## Writing a project folder
 
@@ -214,10 +217,10 @@ example): agents would have two competing skills for the same task.
 1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
    copy `auth`'s `.github/workflows/update_skills.yml` to the project's default branch, the only one
    it can be started on, and add a workflow here like `.github/workflows/notify_auth.yaml` for the
-   project's folder. In the copy, replace `dev` if the default branch has another name, and remove
-   what it does with `scripts/sync_agents.py` and `.github/agents/` unless the project generates
-   Copilot wrappers (below). A version check then needs the same exception for
-   `pesu-dev-gh-app[bot]`.
+   project's folder. `ask-pesu` has a copy without a version bump and with several CI workflows. In
+   the copy, replace `dev` if the default branch has another name, and remove what it does with
+   `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
+   (below). A version check then needs the same exception for `pesu-dev-gh-app[bot]`.
 
    The workflow also merges its pull request once the project's CI passes. For that, copy
    `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
@@ -254,22 +257,23 @@ pinned checkout of this repo. Like the pesu-dev projects, clone this repo itself
 open the pull request from that branch to `main` (this repo has no `dev` branch, since nothing here
 is deployed). Forks are not accepted; pushing a branch needs write access, which the maintainers
 grant on request on PESU Discord. Once it merges, a pull request in each project bumps the
-submodule: in `auth`, `.github/workflows/notify_auth.yaml` has one opened within minutes of a change
-to `auth/`, and it merges itself once `auth`'s CI passes; Dependabot opens the others from its daily
+submodule. In `auth` and `ask-pesu`, a workflow here (`.github/workflows/notify_auth.yaml`,
+`.github/workflows/notify_ask_pesu.yaml`) has one opened within minutes of a change to the project's
+folder, and it merges itself once the project's CI passes. Dependabot opens the others from its daily
 check. To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
-So the review here is the only one an `auth/` change gets. `main` requires an approval from an owner
-of the folder (`.github/CODEOWNERS`).
+So the review here is the only one a change to `auth/` or `ask-pesu/` gets. `main` requires an
+approval from an owner of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
-`tools`), every project that generates Copilot custom agents has to regenerate them. `auth`'s
-Update agent skills workflow does that in its pull request. Dependabot cannot, so its pull request
-fails the `sync-agents` check: in a project without that workflow, follow up with a pull request
-from a branch of that project that bumps the submodule and regenerates the agents. Section 6 of
-`auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need nothing: the
-wrappers only point at it.
+`tools`), every project that generates Copilot custom agents has to regenerate them. The Update
+agent skills workflow of `auth` and `ask-pesu` does that in its pull request. Dependabot cannot, so
+its pull request fails the `sync-agents` check: in a project without that workflow, follow up with a
+pull request from a branch of that project that bumps the submodule and regenerates the agents.
+Section 6 of `auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need
+nothing: the wrappers only point at it.
 
 ## Checks
 
@@ -292,8 +296,9 @@ such as `_upstream_call` or `upstreamCircuitState`) that the project does not ha
 placeholder, a wildcard or a space are examples and are not checked. A name that is right though the
 project lacks it, such as an example or a file in another repository, goes in
 `.github/scripts/check_references.allow` with the reason. To run it locally against a clone:
-`python .github/scripts/check_references.py auth /path/to/auth`. Only `auth` is checked so far; a
-new project gets a job of its own in the workflow.
+`python .github/scripts/check_references.py auth /path/to/auth`. A path is written from the project's
+root: one cut short (`app/rag.py` for `services/api/app/rag.py`) fails too. A new project is one more
+entry in the workflow's matrix.
 
 ## Who owns what
 

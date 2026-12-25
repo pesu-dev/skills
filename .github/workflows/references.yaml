@@ -1,7 +1,8 @@
 name: Reference Checks
 
 # A project folder describes its repository's dev branch, which changes without this repository changing,
-# so the check also runs weekly and on demand, against any branch.
+# so the check also runs weekly and on demand, against any branch. A new project is one more entry in the
+# matrix and in the dispatch options.
 on:
   push:
     branches: [ main ]
@@ -10,35 +11,54 @@ on:
     - cron: "30 3 * * 1"
   workflow_dispatch:
     inputs:
-      auth_ref:
-        description: The pesu-dev/auth branch, tag or commit to check auth/ against
+      project:
+        description: The project folder to check, or all of them
+        type: choice
+        options: [ all, auth, ask-pesu ]
+        default: all
+      ref:
+        description: The branch, tag or commit of that project to check it against (dev for all)
         default: dev
 
 permissions:
   contents: read
 
 jobs:
-  auth-references:
+  references:
+    name: ${{ matrix.project }}-references
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ auth, ask-pesu ]
+
+    env:
+      SELECTED: ${{ inputs.project == null || inputs.project == 'all' || inputs.project == matrix.project }}
 
     steps:
       # Side by side, so that neither checkout's files count as the other's
       - uses: actions/checkout@v7
+        if: env.SELECTED == 'true'
         with:
           path: skills
           persist-credentials: false
 
       - uses: actions/checkout@v7
+        if: env.SELECTED == 'true'
         with:
-          repository: pesu-dev/auth
-          ref: ${{ inputs.auth_ref || 'dev' }}
-          path: auth
+          repository: pesu-dev/${{ matrix.project }}
+          ref: ${{ inputs.project == matrix.project && inputs.ref || 'dev' }}
+          path: project
           persist-credentials: false
 
       - name: Set up Python
+        if: env.SELECTED == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
-      - name: Check that auth/ names only what pesu-dev/auth has
-        run: python skills/.github/scripts/check_references.py auth auth
+      - name: Check that the folder names only what its repository has
+        if: env.SELECTED == 'true'
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: python skills/.github/scripts/check_references.py "$PROJECT" project
