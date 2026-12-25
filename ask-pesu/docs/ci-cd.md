@@ -12,8 +12,10 @@ file adds what an agent needs to work within them.
 - Name a branch for its change (`feat/...`, `fix/...`, `docs/...`), and create it from an up-to-date
   `origin/dev`. Everyone shares the namespace: check that `git ls-remote --heads origin <name>`
   prints nothing, and push only to your own branches.
-- PRs are squash-merged. The commit on `dev` takes the PR's title, or, if the PR has a single commit,
-  that commit's title, so make both right.
+- A maintainer merges through a merge queue, which runs the three required checks
+  (`validate-pr-origin`, `pre-commit-checks` and `contract`) again on `dev` with the PR applied.
+- PRs are squash-merged. The commit on `dev` takes the PR's title, or, if the PR has a single
+  commit, that commit's title, so make both right.
 - `dev` ahead of `main` is the normal state. Do not report it as a problem.
 
 ## Checks on a pull request
