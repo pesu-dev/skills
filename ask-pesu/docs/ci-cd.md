@@ -44,15 +44,17 @@ up on `dev`: build them yourself first.
 `.agents/pesudev-skills` follows pesu-dev/skills' `main`:
 
 1. **Update agent skills** (`update_skills.yaml`) opens a pull request from
-   `chore/bump-agent-skills` minutes after a merge there changes `ask-pesu/`. pesu-dev/skills starts
-   it; a maintainer can too, with
+   `chore/bump-agent-skills` minutes after a merge there changes `common/` or `ask-pesu/`.
+   pesu-dev/skills starts it; a maintainer can too, with
    `gh workflow run update_skills.yaml --repo pesu-dev/ask-pesu --ref dev`. A newer commit replaces
    whatever is on that branch, so never push there.
 1. **It merges itself** once the checks pass, as the release app `pesu-dev-gh-app[bot]`.
    `.github/scripts/check_skills_merge.py` decides: only the app's own pull request, not a draft,
    with one commit that is exactly the generated change, and with every required check green. If it
    stays open, the latest run says why. To hold one, a maintainer converts it to a draft.
-1. **Dependabot** catches what the workflow missed. A maintainer merges those.
+1. **Dependabot** also proposes the newest commit there, even one that only changes another
+   project's folder. A maintainer decides on those. One that brings nothing for ask-pesu can be left
+   alone.
 
 To undo an update, revert the change in pesu-dev/skills. A revert here lasts until the next change
 there.
