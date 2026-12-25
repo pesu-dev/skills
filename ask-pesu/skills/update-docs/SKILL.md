@@ -43,8 +43,8 @@ what is true, and leave out the case for it, the history and the measurements. A
 - `docs/README.md` defines the terms (thread, document, post, point). Use them that way.
 - Prose wraps at about 100 columns. Write links relative to the file.
 - Headings are found by link, so rename one only for a reason.
-- In a service README, change the frontmatter only on purpose. `check_duplication.py` checks its
-  models.
+- In a service README, change the frontmatter only on purpose. `check_duplication.py` checks that it
+  names the embedding model.
 
 ## A decision record
 

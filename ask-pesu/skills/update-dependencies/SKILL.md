@@ -62,7 +62,8 @@ issue, pesu-dev/ask-pesu#205.
 - **Python 3.12** is named in `.python-version`, `requires-python`, ruff's `target-version`, the
   compile command, both Dockerfiles, both service READMEs and the workflows. Find them with
   `git grep -nE "3\.12|py312"`.
-- **Node 24** is in `services/api/Dockerfile` and `.github/workflows/frontend.yaml`.
+- **Node 24** is in `services/api/Dockerfile`, `.github/workflows/frontend.yaml`,
+  `.github/workflows/copilot-setup-steps.yml`, `README.md` and `docs/development.md`.
 - `.agents/pesudev-skills` updates itself (`.agents/pesudev-skills/ask-pesu/docs/ci-cd.md`).
 
 ## Verify

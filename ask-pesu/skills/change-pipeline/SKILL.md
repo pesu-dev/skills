@@ -43,12 +43,12 @@ tried.
 
 ## Cost
 
-| Change                            | Pays with                                                             |
-| --------------------------------- | --------------------------------------------------------------------- |
-| Another LLM call                  | Shared credits, and waiting before the first token, on every question |
-| Larger `k` or `query_expansions`  | Cross-encoder time on two shared cores, before the first token        |
-| Larger `top_n`, or longer context | Prompt tokens, and room in a local model's `OLLAMA_NUM_CTX`           |
-| Larger `rerank.concurrency`       | Slower for everyone, unless the Space has cores to spare              |
+| Change                            | Pays with                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| Another LLM call                  | Production's credits, and a wait before the first token, on every question |
+| Larger `k` or `query_expansions`  | Cross-encoder time on the Space's two cores, before the first token        |
+| Larger `top_n`, or longer context | Prompt tokens, and room in a local model's `OLLAMA_NUM_CTX`                |
+| Larger `rerank.concurrency`       | Slower for everyone, unless the Space has cores to spare                   |
 
 State the cost in the PR. Say it in words in the code, and leave the numbers in the PR.
 

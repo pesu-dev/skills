@@ -5,9 +5,10 @@ description: Change how ask-pesu gets Reddit threads into Qdrant - the listener,
 
 # Changing ingestion
 
-`docs/ingestion.md` describes both writers. **There is no staging for this service**: what merges to
-`dev` runs nowhere until the next production deploy, and then writes to the collection every answer
-comes from.
+`docs/ingestion.md` describes both writers. **There is no staging for this service.** After a merge
+to `dev`, CI starts the container once against `ask-pesu-dev` and waits for `/health`, nothing more.
+The next production deploy is the first real run, and it writes to the collection every answer comes
+from.
 
 ## What must stay true
 
@@ -31,10 +32,15 @@ the catch-up multiply it by `CATCH_UP_COMMENTS`.
 
 ## Verify without writing
 
-- Rendering and ids: call `render_tree`, `convert_to_uuid` and `clean_comment` on nodes you build,
-  from `services/db`.
-- `index_comment` with stand-ins: give it `types.SimpleNamespace` objects, replace `update_chunk`,
-  and compare the text and payload with what `documents_in` makes of the same thread.
+Run these from `services/db`. Importing `app.app` needs `QDRANT_COLLECTION` set to any name, and
+connects to nothing.
+
+- Rendering and ids: call `render_tree`, `convert_to_uuid` and `clean_comment` on nodes you build.
+- `index_comment` with stand-ins: give it `types.SimpleNamespace` objects, with a `refresh` that
+  does nothing on the root. Replace `update_chunk`, and compare the text and payload it receives
+  with what `documents_in` makes of the same thread.
+- Write failures: set `vector_store` to an object whose `add_texts` raises, call `update_chunk` five
+  times, and `await health()`. It must answer 503.
 - The backfill: `generate_processed_data.py` on a few lines of a dump, then
   `populate_db.py --dry-run`, which connects to Qdrant but writes nothing.
 - The notebook: it must still run from its first cell. Clear its outputs.
@@ -42,8 +48,7 @@ the catch-up multiply it by `CATCH_UP_COMMENTS`.
 ## Verify by writing
 
 Only when asked, and only to `ask-pesu-dev` (`run-locally`, "The listener"). Watch the log for the
-catch-up's count, then for an `Updated chunk` line when someone comments. Break the key to see
-`/health` turn to 503.
+catch-up's count, then for an `Updated chunk` line when someone comments.
 
 ## In the PR
 

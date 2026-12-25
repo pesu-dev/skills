@@ -31,10 +31,9 @@ found, not only the answers.
   turns, and "I'm sorry, I don't have that information." when the context has nothing. The history
   carries the model's own old answers, so the second one matters.
 - Do not ask for a source list: the `sources` event has them exactly.
-- No list of facts about PES University that will go out of date, and no example answer with a real
-  figure in it. A 4B model copies examples.
-- Say one thing once. A small model follows a short list of rules better than a long one, so look
-  for a rule to reword before you add another.
+- No facts about PES University that will go out of date, and no example answer with a real figure
+  in it: the figure can end up in an answer.
+- Say one thing once. Look for a rule to reword before you add another.
 
 ## Models and budgets
 

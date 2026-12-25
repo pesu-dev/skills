@@ -35,15 +35,17 @@ get wrong after reading them.
   change to the primary model therefore changes retrieval too.
 - **The rewrite and the answer see different histories.** The rewrite gets up to
   `limits.history_turns` turns; the answer gets the last `history.answer_turns` complete ones.
-- **The reranker scores the rewritten query**, not the question as asked, and never sees the post
-  body. The answer prompt sees the question as asked, and the whole document.
+- **The reranker scores the search query**: the rewritten one when there is history, otherwise the
+  question as asked. It never sees the post body. The answer prompt always gets the question as
+  asked and the whole document.
 - **A hybrid score is a rank artefact.** `_score` is a cosine only under `dense`. Never threshold,
   compare or show it under `hybrid`. After `rerank`, `_score` holds the cross-encoder's score.
 - **`score` is the post's, `root_comment_score` is the answer's.** The same goes for the two
   `author` keys, and `created_utc` is the post's date, not the reply's.
 - **`permalink`, not `url`.** For a link post, `url` is an external article.
-- **torch and the reranker are imported inside `__init__`**, so importing `app.rag` is cheap. Keep
-  heavy imports out of module level.
+- **Importing `app.rag` takes seconds, not milliseconds.** `rag.py` imports torch inside `__init__`,
+  but `langchain_classic` loads it anyway. No model is loaded and nothing connects until the
+  pipeline is built.
 - **Cooldowns live in process memory.** A restart clears them, and nothing else does.
 
 ## Startup is the safety check

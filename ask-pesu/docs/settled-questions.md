@@ -14,14 +14,17 @@ records; this list adds what was settled only in issues and pull requests.
 | Retrieving posts first, then their comment trees     | Measured, not adopted: within noise of today, and needs more production collections | `docs/decisions/0006-single-stage-retrieval.md`          | A larger labelled set                   |
 | Raising `rerank.top_n` alone to reach more threads   | Does nothing: on the labelled questions, no correct thread is lost at that cut      | pesu-dev/ask-pesu#107                                    | A wider candidate pool                  |
 | A rate limit per client on `/ask`                    | Rejected; each request's cost is bounded instead                                    | `docs/decisions/0007-no-rate-limiting.md`                | A maintainer                            |
-| Indexing the subreddit wiki                          | Not adopted: no point id, no payload values, no refresh                             | `docs/decisions/0008-wiki-not-indexed.md`                | Someone solving all three               |
+| Indexing the subreddit wiki                          | Not adopted: it needs its own point ids, payload values, rendering and refresh      | `docs/decisions/0008-wiki-not-indexed.md`                | Someone solving all four                |
 | Running a backfill on a Space                        | Closed unmerged: far too slow on a CPU, and a restart loses the run                 | pesu-dev/ask-pesu#89                                     | Nothing; use a GPU                      |
 | Deploying `services/db` on merges to `dev`           | Rejected: every restart loses comments                                              | `docs/decisions/0010-db-deploys-only-to-production.md`   | A second, separate writer               |
 
-Every labelled question that today's pipeline fails is lost at **retrieval**: the answering thread
-never enters the candidate pool. An idea that only reorders or filters the pool cannot fix those.
+In that measurement (pesu-dev/ask-pesu#107), every labelled question the pipeline failed was lost at
+**retrieval**: the answering thread never entered the candidate pool. An idea that only reorders or
+filters the pool cannot fix those.
 
-Still open, so fair to work on: letting a request set its own `k` (pesu-dev/ask-pesu#85), a larger
-labelled set and the evaluation script in the repository (pesu-dev/ask-pesu#131), and a Python test
-suite (pesu-dev/ask-pesu#126). An issue labelled `question` is a proposal waiting for a maintainer:
-discuss it there, and do not implement it.
+Not settled: letting a request set its own `k`, `score_threshold` and `top_n`
+(pesu-dev/ask-pesu#85), and growing the labelled set (pesu-dev/ask-pesu#132).
+
+Waiting for a maintainer: the evaluation script in the repository (pesu-dev/ask-pesu#131), and
+Python tests (pesu-dev/ask-pesu#126). An issue labelled `question` is a proposal: discuss it there,
+and do not implement it before a maintainer has agreed.

@@ -30,6 +30,6 @@ belongs to its issue. When one is fixed, delete its line here (`update-agent-ski
 - `conf/collection.yaml` says `services/api` reads only the dense vector. It reads both
   (pesu-dev/ask-pesu#116).
 - `services/db/README.md` says comments missed while the service is down are not picked up. The
-  startup catch-up reads the last `CATCH_UP_COMMENTS`; anything older is lost.
+  startup catch-up reads the last `CATCH_UP_COMMENTS`. Only older ones are missed.
 - `services/api/conf/config.yaml` says there are three prompts. There are four.
 - The end of `services/api/Dockerfile` calls the caches world-writable. They belong to uid 1000.

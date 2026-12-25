@@ -5,8 +5,9 @@ description: Show what a change to ask-pesu's prompts, models or pipeline does t
 
 # Comparing answers
 
-`trace.py`, next to this file, runs the real pipeline on a list of questions and prints each stage.
-It reads Qdrant and calls the models, so it needs `.env` with a read-only key and `HF_TOKEN`
+`trace.py`, next to this file, runs the real pipeline on a list of questions. For each, it prints
+what was searched, then the threads sent, those above the cutoff but not sent, and those below the
+cutoff. It reads Qdrant and calls the models, so it needs `.env` with a read-only key and `HF_TOKEN`
 (`setup-environment`). To spend no credits, set `LLM_MODE=ollama`: good for comparing a change with
 today, not for judging quality.
 
@@ -36,8 +37,9 @@ PYTHONPATH="$PWD" uv run python ../../.agents/skills/compare-answers/trace.py <q
 | What you see                                         | Stage at fault                                             | Go to             |
 | ---------------------------------------------------- | ---------------------------------------------------------- | ----------------- |
 | `searched` lost the subject or an abbreviation       | Rewrite                                                    | `change-prompts`  |
-| The right thread is not listed, and the pool is full | Retrieval: wording the search did not match                | `change-pipeline` |
-| Few are above the cutoff                             | Reranking, or the corpus has little                        | `change-pipeline` |
+| The right thread is in none of the three lists       | Retrieval: wording the search did not match                | `change-pipeline` |
+| It is listed as below the cutoff                     | Reranking                                                  | `change-pipeline` |
+| It is above the cutoff, but not sent                 | The cut to `top_n`                                         | `change-pipeline` |
 | The right thread was sent, and the answer ignores it | The prompt, or the model                                   | `change-prompts`  |
 | The right thread was sent, and is out of date        | Dates in the answer, not ranking (decision 0004)           | `change-prompts`  |
 | No thread in r/PESU answers it                       | Nothing is wrong. "I don't have that information" is right | none              |

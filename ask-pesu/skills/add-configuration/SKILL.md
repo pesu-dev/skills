@@ -22,7 +22,8 @@ come from statistics of the corpus (`docs/decisions/0002-no-corpus-derived-confi
 1. Add it to `services/api/conf/config.yaml`. The comment says what it does, its unit and what it
    costs. If nobody measured it: `NOT MEASURED. <value> is a guess.` Do not argue for the value.
 1. Read it through its block (`self.rerank_cfg["..."]`), with no default in the code:
-   `check_duplication.py` fails on a key that is read but missing.
+   `check_duplication.py` fails on a key that is read but missing, or defined but never read. It
+   does not look at `rag.llm` and `rag.prompts`.
 1. Would a wrong value fail silently? Refuse it in `_validate_bounds` or `_validate_config`, and
    name the key and the allowed values in the message. Exclude booleans when you check for a number.
 1. Removing or renaming a block? Add the old name to the list in `_validate_config` that explains

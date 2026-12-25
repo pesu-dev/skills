@@ -6,8 +6,8 @@ description: Turn a finished ask-pesu branch into a pull request - Conventional 
 # Opening a pull request
 
 The PR comes **from a branch of `pesu-dev/ask-pesu`**, not a fork. That branch is **not `dev` or
-`main`**, and the PR targets **`dev`**. `validate-pr-origin` fails anything else. Issues written
-before this rule still say to use a fork: ignore that.
+`main`**, and the PR targets **`dev`**. `validate-pr-origin` fails anything else, whatever an old
+issue or comment says about forks.
 
 ## 1. Before
 
@@ -61,7 +61,7 @@ Fill in `.github/PULL_REQUEST_TEMPLATE.md`, and delete its first comment:
 - **Description:** what and why, and `Fixes: #<n>` for the issue it closes.
 - **How Has This Been Tested?:** tick only what you ran. Under it, add the commands with their
   results, and a "Not run" list with reasons.
-- **Checklist and Affected Areas:** tick only what is true.
+- **Type of Change, Checklist and Affected Areas:** tick only what is true.
 - **Evidence:** the `curl` output, before and after answers, or screenshots taken with `ENV=test`.
 - **Additional Notes:** for `services/db`, "First runs in production", and what to watch. New
   variables, and the Spaces that need them **before the merge**. Whether a backfill is needed. What

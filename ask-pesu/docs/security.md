@@ -10,7 +10,7 @@ public issue, PR or commit.
 | `ask-pesu-prod`          | Every answer comes from it. A bad write stays until a backfill                                |
 | The inference allowance  | `/ask` is public and has no login. An expensive request, repeated, stops production answering |
 | Credentials              | `HF_TOKEN` in CI can push to the Spaces, and the Qdrant key in CI can write to `ask-pesu-dev` |
-| Users' questions         | The server logs each question. People ask about marks, fees and health                        |
+| Users' questions         | The server logs every question, and people write personal things in them                      |
 | The two shared CPU cores | One heavy request delays everyone else's                                                      |
 
 ## Qdrant collections
@@ -32,11 +32,12 @@ public issue, PR or commit.
   `limits.timeout_seconds` working, and bound any new input the same way.
 - **Everything retrieved or posted is untrusted.** Reddit text and the client's `history` both reach
   the prompt. Neither may choose a URL, a file or a collection. The frontend renders answers as
-  markdown: keep raw HTML off, and keep links to `http` and `https`.
+  markdown: keep raw HTML off, and keep the link filter that `ReactMarkdown` applies by default.
 - **Do not put exception text in a response.** It can carry a URL or a billing link. The `error`
   event does so today (pesu-dev/ask-pesu#121). Do not add another place.
 - **Do not log more than today**: no answers, no history, no headers, no client addresses.
-- `/health` and `/quota` report state only, with no names of keys, collections or hosts added.
+- The api's `/health` and `/quota` report state only. Do not add the names of keys, collections or
+  hosts.
 - Escape anything interpolated into the status page of `services/db/app/app.py`.
 
 ## Rules for workflows

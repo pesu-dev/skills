@@ -83,8 +83,8 @@ docs/                                the repository's own docs; docs/decisions/ 
 
 1. **Never write to `ask-pesu-prod`.** Only the deployed `askpesu-db` Space does. Starting
    `services/db` or running `populate_db.py` writes to whatever `QDRANT_COLLECTION` names, so do
-   either only when asked, and only against `ask-pesu-dev`. Never delete or recreate a collection.
-   (`.agents/pesudev-skills/ask-pesu/docs/security.md`)
+   either only when asked, and only against `ask-pesu-dev`. Never delete or recreate a collection
+   you did not create. (`.agents/pesudev-skills/ask-pesu/docs/security.md`)
 1. **Do what was asked, and nothing next to it.** If an issue's premise turns out to be false, stop
    and say so; do not redefine the task. Report other problems you notice. Do not fix them, and do
    not open issues for them unless asked.

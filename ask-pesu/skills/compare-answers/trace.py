@@ -13,7 +13,20 @@ from pathlib import Path
 
 from app.models.request.ask import HistoryItem
 from app.rag import RetrievalAugmentedGenerator, deduplicate, rank
+from langchain_core.documents.base import Document
 from langchain_core.messages import AIMessage, HumanMessage
+
+
+def show(label: str, docs: list[Document], scored: bool = True) -> None:
+    """Print one line for each document: its relevance if it was scored, its upvotes, title and thread."""
+    if not docs:
+        return
+    print(f"\n{label}:")
+    for place, doc in enumerate(docs, start=1):
+        meta = doc.metadata
+        title = doc.page_content.partition("\n")[0].removeprefix("TITLE: ")
+        score = f"{meta['_score']:.3f}" if scored else "  -  "
+        print(f"{place:>3}. {score}  {meta.get('root_comment_score')} upvotes  {title}  {meta.get('permalink')}")
 
 
 async def trace(rag: RetrievalAugmentedGenerator, item: dict, answer: bool) -> None:
@@ -23,15 +36,14 @@ async def trace(rag: RetrievalAugmentedGenerator, item: dict, answer: bool) -> N
     query = await rag.search_query_for(item["query"], messages)
     pool = deduplicate(await rag.multiquery.ainvoke(query))
     kept = await rag.rerank(query, pool)
-    sent = rank(kept[: rag.rerank_cfg["top_n"]])
+    top_n = rag.rerank_cfg["top_n"]
+    kept_ids = {id(doc) for doc in kept}
 
     print(f"\n## {item['query']}\n\nsearched: {query}")
-    print(f"pool: {len(pool)}   above the cutoff: {len(kept)}   sent: {len(sent)}\n")
-    for place, doc in enumerate(sent, start=1):
-        meta = doc.metadata
-        title = doc.page_content.partition("\n")[0].removeprefix("TITLE: ")
-        print(f"{place:>3}. {meta['_score']:.3f}  {meta.get('root_comment_score')} upvotes  {title}")
-        print(f"     {meta.get('permalink')}")
+    print(f"pool: {len(pool)}   above the cutoff: {len(kept)}   sent: {len(kept[:top_n])}")
+    show("sent, in the order the model reads them", rank(kept[:top_n]))
+    show("above the cutoff, not sent", kept[top_n:])
+    show("below the cutoff", [doc for doc in pool if id(doc) not in kept_ids], scored=False)
 
     if answer:
         print("\nanswer:\n")

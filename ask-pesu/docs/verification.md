@@ -7,23 +7,23 @@ not checked.
 
 ## What proves what
 
-| You changed                                   | Cheapest evidence                                                                                        | Needs                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| A route, status code, header or request model | `ENV=test`, then `curl`                                                                                  | Nothing                                 |
-| A pure function in `services/api/app/rag.py`  | Call it on a few `Document` objects you build, from `services/api`                                       | Nothing                                 |
-| Stream splitting (`_process_thinking_chunk`)  | Feed it one text cut at every position, and compare the joined output                                    | Nothing                                 |
-| The frontend                                  | `npm run typecheck`, `npm test`, `npm run build`, then look at it against `ENV=test`                     | Node 24                                 |
-| Prompts, models, retrieval, ranking           | A few real questions before and after (`compare-answers`); `measure-retrieval` for a claim about quality | Read key, `HF_TOKEN`, or a local ollama |
-| Startup checks                                | Start with the bad value and read the error; start with a good one                                       | Depends on where the check runs         |
-| `services/db/scripts/populate_db.py`          | `--dry-run`                                                                                              | A processed dump, any Qdrant key        |
-| `services/db/app/app.py`                      | Run it against `ask-pesu-dev`, when asked to                                                             | Read-write key, Reddit credentials      |
-| A dependency or a Dockerfile                  | Recompile, then build both images and start them                                                         | Docker                                  |
-| A workflow                                    | `uvx --from actionlint-py actionlint`, then run each changed `run:` block in a shell                     | Nothing                                 |
+| You changed                                   | Cheapest evidence                                                                                        | Needs                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| A route, status code, header or request model | `ENV=test`, then `curl`                                                                                  | Nothing                                   |
+| A pure function in `services/api/app/rag.py`  | Call it on a few `Document` objects you build, from `services/api`                                       | Nothing                                   |
+| Stream splitting (`_process_thinking_chunk`)  | Feed it one text cut at every position, and compare the joined output                                    | Nothing                                   |
+| The frontend                                  | `npm run typecheck`, `npm test`, `npm run build`, then look at it against `ENV=test`                     | Node 24                                   |
+| Prompts, models, retrieval, ranking           | A few real questions before and after (`compare-answers`); `measure-retrieval` for a claim about quality | Read key and `HF_TOKEN`, also with ollama |
+| Startup checks                                | Start with the bad value and read the error; start with a good one                                       | Depends on where the check runs           |
+| `services/db/scripts/populate_db.py`          | `--dry-run`                                                                                              | A processed dump, any Qdrant key          |
+| `services/db/app/app.py`                      | Run it against `ask-pesu-dev`, when asked to                                                             | Read-write key, Reddit credentials        |
+| A dependency or a Dockerfile                  | Recompile, then build both images and start them                                                         | Docker                                    |
+| A workflow                                    | `uvx --from actionlint-py actionlint`, then run each changed `run:` block in a shell                     | Nothing                                   |
 
 Work down the cost ladder and stop at the first rung that proves the change: no pipeline
-(`ENV=test`), then a local ollama (`LLM_MODE=ollama`), then real inference. Real inference spends a
-monthly allowance that production shares. When it runs out, `askpesu` stops answering until it
-renews.
+(`ENV=test`), then a local ollama (`LLM_MODE=ollama`), then real inference. Real inference spends
+the credits of the account that `HF_TOKEN` belongs to. A question to a live Space spends
+production's: when those run out, `askpesu` stops answering until they renew.
 
 ## Run the path
 

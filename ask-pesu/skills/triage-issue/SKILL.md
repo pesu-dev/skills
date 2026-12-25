@@ -27,8 +27,8 @@ Issues here were often written from a review of the code at one moment. Before p
 - check `docs/decisions/README.md` and `.agents/pesudev-skills/ask-pesu/docs/settled-questions.md`.
 
 If the premise is false, the work is done, or the idea was rejected: **stop**. Report what the issue
-says, what `dev` does and how you checked. Do not redefine the issue into something else to do.
-Older issues say to work from a fork; ignore that part (`open-pull-request`).
+says, what `dev` does and how you checked. Do not redefine the issue into something else to do. If
+it says to work from a fork, ignore that part (`open-pull-request`).
 
 ## 3. Classify
 

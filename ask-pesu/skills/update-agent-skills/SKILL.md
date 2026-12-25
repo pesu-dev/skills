@@ -38,6 +38,7 @@ scripts.
 
 ```bash
 git clone https://github.com/pesu-dev/skills.git <folder outside this repository>
+cd <that folder>
 git switch -c docs/ask-pesu-<slug> origin/main
 ```
 

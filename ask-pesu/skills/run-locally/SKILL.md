@@ -7,11 +7,11 @@ description: Run ask-pesu's api, frontend, listener or Docker images on your mac
 
 Take the first mode that shows what you need.
 
-| Mode          | Shows                                                   | Needs                                         | Costs          |
-| ------------- | ------------------------------------------------------- | --------------------------------------------- | -------------- |
-| `ENV=test`    | Routes, validation, the stream's shape, the UI          | Nothing                                       | Nothing        |
-| Local ollama  | The whole pipeline, with a quantised copy of the models | `.env` with a read key and `HF_TOKEN`, ollama | Time           |
-| Real pipeline | What production answers                                 | `.env` with a read key and `HF_TOKEN`         | Shared credits |
+| Mode          | Shows                                                   | Needs                                         | Costs                          |
+| ------------- | ------------------------------------------------------- | --------------------------------------------- | ------------------------------ |
+| `ENV=test`    | Routes, validation, the stream's shape, the UI          | Nothing                                       | Nothing                        |
+| Local ollama  | The whole pipeline, with a quantised copy of the models | `.env` with a read key and `HF_TOKEN`, ollama | Time                           |
+| Real pipeline | What production answers                                 | `.env` with a read key and `HF_TOKEN`         | The credits of that `HF_TOKEN` |
 
 ## The api
 
@@ -26,7 +26,7 @@ curl -sN localhost:7860/ask -H 'Content-Type: application/json' -d '{"query": "H
 ask. `/` answers 503 until the frontend is built. `/docs` has Swagger.
 
 - For the other modes, drop `ENV=test` and check `.env` first. A prefix on the command line beats
-  `.env`. Startup downloads two models the first time.
+  `.env`. Startup downloads the embedding model and the reranker the first time.
 - A follow-up: add `"history": [{"query": "How is CSE at RR?", "answer": "..."}]`. Thinking mode:
   add `"thinking": true`. Models are strict, so `"true"` is a 422.
 - `--debug` reloads on change and logs at DEBUG. `--config <path>` tries another
@@ -53,8 +53,9 @@ grep '^QDRANT_COLLECTION=' .env                     # must print ask-pesu-dev
 cd services/db && uv run python -m app.app
 ```
 
-It re-indexes the threads behind the last 100 comments, then waits for new ones. `/health` says
-whether writes land. Stop it when you are done.
+It re-indexes the threads behind the last 100 comments, then waits for new ones. It uses port 7860
+too, so stop the api first. `/health` turns to 503 when writes keep failing. Stop it when you are
+done.
 
 ## Docker
 

@@ -84,7 +84,7 @@ Every layout ends with this. Put the issue's own number in once it exists:
 - Never commit `.env`, and never paste a key, token or Reddit secret into an issue, a PR or a screenshot. Contributors are given a **read-only** key to `ask-pesu-prod`; if your change has to write to Qdrant, ask a maintainer for a read-write key to `ask-pesu-dev`.
 ```
 
-Issues from before forks were dropped have an older footer. Do not copy that one.
+Use this text, not the footer of an old issue.
 
 ## 3. Create it
 

@@ -64,9 +64,9 @@ agreement: the cluster is shared, and its memory is limited.
 
 1. Name it for the experiment, never like the two real ones. Set `QDRANT_COLLECTION` for that
    command only, not in `.env`.
-1. Build it from a dump (`run-backfill`), one at a time.
-1. **Wait before measuring hybrid.** Qdrant builds the sparse index after the upload finishes, and
-   early results are too low. Repeat the measurement until it stops moving.
+1. Create it and build it from a dump, one at a time. `run-backfill` has both commands.
+1. **Wait before measuring hybrid.** Qdrant goes on building the sparse index after the upload
+   finishes, and results change until it is done. Repeat the measurement until it stops moving.
 1. Measure today's design in a collection built from the same dump, not against production.
 1. Save results outside any temporary folder, then ask the maintainer to drop the collection, or
    drop it yourself if you created it. Check the name first.

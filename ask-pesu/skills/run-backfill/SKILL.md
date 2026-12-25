@@ -14,9 +14,11 @@ benefit from one is not a request for one: say so in the PR.
 ## Before
 
 1. **Where:** a machine with a GPU, or `notebooks/backfill.ipynb` on a hosted one. On a CPU it takes
-   more than a day. A Hugging Face Space cannot do it (pesu-dev/ask-pesu#89).
+   many hours. On a Hugging Face Space it would take more than a day, and a restart loses the run
+   (pesu-dev/ask-pesu#89).
 1. **The collection:** `grep '^QDRANT_COLLECTION=' .env`. Contributors use `ask-pesu-dev`.
-   `ask-pesu-prod` is a maintainer's to run, with their key.
+   `ask-pesu-prod` is a maintainer's to run, with their key. It must exist already: "A new
+   collection" below.
 1. **The dump:** a posts file and a comments file, as JSONL. How old is it? Threads in it go back to
    their state on that day, with that day's upvotes. Newer replies to them are lost until someone
    comments there again.
@@ -39,12 +41,33 @@ $=gpu python scripts/populate_db.py --data-dir <data>/processed --completed-dir 
 (`$=gpu` splits the variable in zsh. In bash, write `$gpu`.)
 
 - **Every `uv run` needs the two group flags.** A plain one puts the CPU build of torch back, and
-  the next step runs many times slower with no error. The script prints its device when it starts:
-  it must say `cuda`.
+  the next step runs many times slower with no error. The real run prints its device before it
+  writes: it must say `cuda`.
 - Read the dry run's count and collection name before the real run.
 - Out of memory? Lower `--encode-batch-size`. It does not change what is written.
 - Keep the data outside the repository and outside temporary folders.
 - Run it so that it survives your terminal, with its output in a file.
+
+## A new collection
+
+`populate_db.py` refuses a collection that does not exist. Create it with the listener's own
+function, from `services/db`, with a key that may create collections:
+
+```bash
+QDRANT_COLLECTION=<name> uv run python - <<'PY'
+import os
+from app import contract
+from dotenv import load_dotenv
+from qdrant_client import QdrantClient
+
+load_dotenv(dotenv_path="../../.env")
+wanted = contract.load()
+client = QdrantClient(url=os.environ["QDRANT_URL"], api_key=os.environ["QDRANT_API_KEY"])
+print(wanted.name, "created" if contract.ensure_collection(wanted, client) else "exists and matches")
+PY
+```
+
+Put the same `QDRANT_COLLECTION=<name>` in front of the `populate_db.py` commands.
 
 ## If it stops
 

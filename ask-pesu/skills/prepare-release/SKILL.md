@@ -24,7 +24,7 @@ gh run list --repo pesu-dev/ask-pesu --branch dev --limit 10
 
 | In the diff                             | Means                                                                                          |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `services/db/`                          | This code has run nowhere yet. Read it again, and say what to watch                            |
+| `services/db/`                          | Its first real run. CI only started it once. Read it again, and say what to watch              |
 | `conf/collection.yaml`, a changed value | **Stop.** Both services refuse a collection that does not match (`change-collection-contract`) |
 | `.env.example`                          | A new variable. It must be set on the Spaces that need it before the deploy                    |
 | `requirements.txt`                      | Both images change. The last Docker Container Build on `dev` must be green                     |
@@ -46,7 +46,9 @@ sleeping Space takes a while to answer.
 ## Needs attention
 - <services/db changes, new variables, dependencies, prompt changes>
 ## Before
-- [ ] <variables set>  - [ ] Docker Container Build green on dev  - [ ] askpesu-dev answers
+- [ ] <variables set>
+- [ ] Docker Container Build green on dev
+- [ ] askpesu-dev answers
 ## After
 - [ ] askpesu: /health, the page, one question, its sources
 - [ ] askpesu-db: /health is ok, and the log shows the catch-up finishing

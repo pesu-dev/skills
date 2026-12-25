@@ -36,7 +36,8 @@ git log -S '<text>' --oneline -- <path>                 # the commit that added 
 - Two packages are called `app`. Say which: `services/api/app/contract.py` or
   `services/db/app/contract.py`.
 - `services/api/frontend/src/components/ui/` is generated component code. The app's own components
-  are in `services/api/frontend/src/components/chat/`.
+  are in `services/api/frontend/src/components/chat/`, with
+  `services/api/frontend/src/components/AppSidebar.tsx` next to it.
 - A definition is not proof that something is used. Search for its caller.
 
 ## Output

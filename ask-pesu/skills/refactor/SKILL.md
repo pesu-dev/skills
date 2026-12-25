@@ -33,7 +33,6 @@ ENV=test uv run python -c "import json; from app.app import app; print(json.dump
   `payload` and `StreamEvent` by name, uvicorn imports `app.app:app`, and prompts name their
   placeholders. Search the docs too.
 - Change the two `contract.py` files together. Do not merge them: each service ships alone.
-- Keep imports of torch and sentence-transformers inside `__init__`.
 - Before deleting something unused, search for its name everywhere, `.github/` and notebooks
   included.
 - Found a bug? Report it. It is a separate `fix:`.

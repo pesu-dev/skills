@@ -217,10 +217,10 @@ example): agents would have two competing skills for the same task.
 1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
    copy `auth`'s `.github/workflows/update_skills.yml` to the project's default branch, the only one
    it can be started on, and add a workflow here like `.github/workflows/notify_auth.yaml` for the
-   project's folder. `ask-pesu` has a copy without a version bump and with several CI workflows. In the copy, replace `dev` if the default branch has another name, and remove
-   what it does with `scripts/sync_agents.py` and `.github/agents/` unless the project generates
-   Copilot wrappers (below). A version check then needs the same exception for
-   `pesu-dev-gh-app[bot]`.
+   project's folder. `ask-pesu` has a copy without a version bump and with several CI workflows. In
+   the copy, replace `dev` if the default branch has another name, and remove what it does with
+   `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
+   (below). A version check then needs the same exception for `pesu-dev-gh-app[bot]`.
 
    The workflow also merges its pull request once the project's CI passes. For that, copy
    `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
@@ -264,16 +264,16 @@ check. To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
-So the review here is the only one a change to `auth/` or `ask-pesu/` gets. `main` requires an approval from an owner
-of the folder (`.github/CODEOWNERS`).
+So the review here is the only one a change to `auth/` or `ask-pesu/` gets. `main` requires an
+approval from an owner of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
-`tools`), every project that generates Copilot custom agents has to regenerate them. The Update agent skills
-workflow of `auth` and `ask-pesu` does that in its pull request. Dependabot cannot, so its pull request
-fails the `sync-agents` check: in a project without that workflow, follow up with a pull request
-from a branch of that project that bumps the submodule and regenerates the agents. Section 6 of
-`auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need nothing: the
-wrappers only point at it.
+`tools`), every project that generates Copilot custom agents has to regenerate them. The Update
+agent skills workflow of `auth` and `ask-pesu` does that in its pull request. Dependabot cannot, so
+its pull request fails the `sync-agents` check: in a project without that workflow, follow up with a
+pull request from a branch of that project that bumps the submodule and regenerates the agents.
+Section 6 of `auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need
+nothing: the wrappers only point at it.
 
 ## Checks
 

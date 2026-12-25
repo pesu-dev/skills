@@ -18,9 +18,9 @@ issue before you write code.**
 | Sparse model or modifier                | Unusable for keywords | The same                                                         |
 | A vector's name                         | Unreadable            | The same                                                         |
 | The document text or `render_tree`      | Old text stays        | A backfill, and readers that understand both until it is done    |
-| A new payload key the api does not need | Lack the key          | Both writers in step. The api treats a missing value as unknown  |
+| A new payload key the api does not need | Lack the key          | Both writers in step                                             |
 | A new payload key the api needs         | Lack the key          | A backfill before the api relies on it                           |
-| Removing a payload key                  | Keep the key          | The api stops reading it first, and is deployed                  |
+| Removing a payload key                  | Keep the key          | Nothing, once the api no longer reads it                         |
 | `convert_to_uuid`                       | Orphaned              | Do not. Every thread would be stored twice                       |
 | A payload index                         | Unaffected            | Added in Qdrant by a maintainer. A filter without one is refused |
 
@@ -39,8 +39,9 @@ issue before you write code.**
    - `REQUIRED_METADATA` and the readers in `services/api/app/rag.py`;
    - `models:` and `preload_from_hub:` in both service READMEs, for a new embedding model;
    - `docs/collection-contract.md` and `docs/ingestion.md`.
-1. Run `uv run python scripts/check_duplication.py`, and `populate_db.py --dry-run` against
-   `ask-pesu-dev`.
+1. Run `uv run python scripts/check_duplication.py`, and `populate_db.py --dry-run` against a
+   collection of the new shape. `ask-pesu-dev` works while the vectors stay as they are; after a
+   change to them it is refused.
 1. Write the cut-over in the PR.
 
 ## The cut-over
@@ -48,7 +49,8 @@ issue before you write code.**
 A maintainer runs it. The order matters, because each service refuses a collection that does not
 match its own copy of the contract:
 
-1. Create the new collection from the new contract, and backfill it with a GPU (`run-backfill`).
+1. Create the new collection from the new contract, and backfill it on a GPU. `run-backfill` has
+   both commands.
 1. Point a local api at it, and compare answers.
 1. Deploy to production, and change `QDRANT_COLLECTION` on the three Spaces at the same time. A
    merge to `dev` deploys `askpesu-dev` at once, so that Space stops starting until its variable is
