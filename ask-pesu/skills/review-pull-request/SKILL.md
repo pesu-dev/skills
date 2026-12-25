@@ -109,7 +109,7 @@ done. New code gets a full review.
   (`.github/CODEOWNERS`).
 - No open thread, and no standing "changes requested".
 - Variables are set on the Spaces first: a merge to `dev` deploys `askpesu-dev` at once.
-- It is squash-merged, with the PR's title.
+- It is squash-merged. Check the title that GitHub proposes.
 - If it makes the agent material stale, `update-agent-skills` comes next.
 
 ## Report

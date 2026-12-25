@@ -54,4 +54,5 @@ rewrite comments your change does not touch.
 ## Commits and pull requests
 
 Conventional Commits, with a body that explains why. History, measurements and rejected alternatives
-belong there. PRs are squash-merged, so the PR title becomes the commit on `dev`.
+belong there. PRs are squash-merged:
+the commit on `dev` takes the PR's title, or the commit's own if there is only one.
