@@ -36,6 +36,10 @@ fit.
 **`ask-pesu/`** shows the same for a monorepo with a frontend, no Python test suite and thorough docs
 of its own: nine short reference docs that point to the project's, ten roles and 29 skills.
 
+**`oauth2/`** shows it for a TypeScript project whose default branch is `main`: eleven reference
+docs, ten roles and 36 skills. Its `scripts/sync_agents.mjs` and
+`.github/scripts/check_skills_merge.mjs` do in Node what the other two do in Python.
+
 ## How a project repo uses this
 
 ```
@@ -68,11 +72,12 @@ do not). A project that wants its roles in Copilot's agent picker keeps a thin w
 there: the role's frontmatter, copied verbatim, and a short body telling the agent to read the full
 role file in `.agents/pesudev-skills/<project>/agents/`. The role file stays the only definition.
 
-The wrappers are generated and drift-checked in the project repo, never written by hand: `auth`
-and `ask-pesu` do it with `scripts/sync_agents.py` and a pre-commit hook that runs the script with
-`--check`. A submodule bump that changes a role's frontmatter fails that check until the wrappers
-are regenerated (see "Changing anything"). Copilot's cloud agent also needs the submodule checked
-out, which the project's `.github/workflows/copilot-setup-steps.yml` does.
+The wrappers are generated and drift-checked in the project repo, never written by hand: `auth` and
+`ask-pesu` do it with `scripts/sync_agents.py` and a pre-commit hook that runs the script with
+`--check`, and `oauth2` with `scripts/sync_agents.mjs` and a step of its CI. A submodule bump that
+changes a role's frontmatter fails that check until the wrappers are regenerated (see "Changing
+anything"). Copilot's cloud agent also needs the submodule checked out, which the project's
+`.github/workflows/copilot-setup-steps.yml` does.
 
 ## Writing a project folder
 
@@ -201,7 +206,8 @@ example): agents would have two competing skills for the same task.
      branch, the only one it can be started on. In the copy, set `PROJECT` to the project's folder,
      replace `dev` if the default branch has another name, and remove what it does with
      `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
-     (below). Workflows that require a version bump need an exception for `pesu-dev-gh-app[bot]`.
+     (below). A project with Node and no Python copies `oauth2`'s instead, whose scripts are in
+     Node. A CI job that requires a version bump needs an exception for these pull requests.
    - Here, add a workflow like `.github/workflows/notify_ask_pesu.yaml` for `common/` and the
      project's folder, and add the project to the matrix in `.github/workflows/notify_daily.yaml`.
 
@@ -243,15 +249,16 @@ is deployed). Forks are not accepted; pushing a branch needs write access, which
 grant on request on PESU Discord.
 
 Once it merges, a pull request bumps the submodule in the projects it concerns. A workflow here
-(`.github/workflows/notify_auth.yaml`, `.github/workflows/notify_ask_pesu.yaml`) has it opened within
+(`.github/workflows/notify_<project>.yaml`, with an underscore for `ask-pesu`) has it opened within
 minutes, and it merges itself once the project's CI passes:
 
-| The merge changes | Pull request in       |
-| ----------------- | --------------------- |
-| `common/`         | `auth` and `ask-pesu` |
-| `auth/`           | `auth`                |
-| `ask-pesu/`       | `ask-pesu`            |
-| Anything else     | None                  |
+| The merge changes | Pull request in                 |
+| ----------------- | ------------------------------- |
+| `common/`         | `auth`, `ask-pesu` and `oauth2` |
+| `auth/`           | `auth`                          |
+| `ask-pesu/`       | `ask-pesu`                      |
+| `oauth2/`         | `oauth2`                        |
+| Anything else     | None                            |
 
 Another workflow here (`.github/workflows/notify_daily.yaml`) starts the same update in every project
 once a day, in case one was missed or failed. It does nothing in a project that is up to date.
@@ -260,12 +267,12 @@ To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
 `git -C .agents/pesudev-skills checkout FETCH_HEAD`.
 
-So the review here is the only one a change to `common/`, `auth/` or `ask-pesu/` gets. `main`
+So the review here is the only one a change to `common/` or a project folder gets. `main`
 requires an approval from an owner of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
 `tools`), every project that generates Copilot custom agents has to regenerate them. The Update
-agent skills workflow of `auth` and `ask-pesu` does that in its pull request. When bumping the
+agent skills workflow of every project here does that in its pull request. When bumping the
 submodule by hand, regenerate them too: section 6 of `auth/skills/update-agent-skills/SKILL.md` has
 the steps. Changes to a role's body need
 nothing: the wrappers only point at it.
@@ -278,13 +285,13 @@ Three workflows run on every pull request:
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Enforce PR Origin Policy (`.github/workflows/source.yaml`) | The pull request comes from a branch of this repository (not a fork) other than `main`, and targets `main`                                                                                                                                                               |
 | Pre-Commit Checks (`.github/workflows/pre-commit.yaml`)    | The hooks in `.pre-commit-config.yaml`: file hygiene, links that point nowhere or were checked out as plain files, Markdown formatting (`mdformat`, keeping YAML frontmatter intact), and ruff at line length 120 on Python code blocks and the reference check's script |
-| Reference Checks (`.github/workflows/references.yaml`)     | Every path, test name and code name a project folder cites exists in that project's repository, on `dev` (below)                                                                                                                                                         |
+| Reference Checks (`.github/workflows/references.yaml`)     | Every path, test name and code name a project folder cites exists in that project's repository, on its default branch (below)                                                                                                                                            |
 
 Nothing needs installing to contribute: CI runs the hooks, and a failure shows the diff to apply.
 To run them locally anyway: `uvx pre-commit run --all-files`.
 
 Reference Checks (`.github/workflows/references.yaml`) checks a project folder against its
-repository's `dev` branch, so it also runs weekly: the project can change without this repository
+repository's default branch, so it also runs weekly: the project can change without this repository
 changing. `.github/scripts/check_references.py` reads every inline code span in the folder, outside
 code blocks, and fails on a path, a test name or a code name (one with an underscore or mixed case,
 such as `_upstream_call` or `upstreamCircuitState`) that the project does not have. Spans with a
