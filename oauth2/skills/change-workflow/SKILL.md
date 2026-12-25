@@ -15,10 +15,10 @@ Read `.agents/pesudev-skills/oauth2/docs/ci-cd.md`, and "Rules for workflows" in
 
 | Workflow                  | Runs                                                              | On your pull request                    |
 | ------------------------- | ----------------------------------------------------------------- | --------------------------------------- |
-| `ci_checks.yml`           | On a pull request to `main`, in the merge queue, and on `main`     | Yes, your version                       |
+| `ci_checks.yml`           | On a pull request to `main`, in the merge queue, and on `main`    | Yes, your version                       |
 | `copilot-setup-steps.yml` | On a pull request that changes it, and before Copilot's agent     | Yes. Copilot uses `main`'s              |
-| `staging_deploy.yml`      | After CI passed on `main`                                          | No. The first run is the merge          |
-| `prod_deploy.yml`         | By hand, from `main`                                               | No. The first run is the next promotion |
+| `staging_deploy.yml`      | After CI passed on `main`                                         | No. The first run is the merge          |
+| `prod_deploy.yml`         | By hand, from `main`                                              | No. The first run is the next promotion |
 | `ghcr_cleanup.yml`        | At the end of each staging deploy, or by hand. **Deletes images** | No                                      |
 | `update_skills.yml`       | Started by pesu-dev/skills, or after CI on its own branch         | No                                      |
 

@@ -17,11 +17,11 @@ If every app fails, it is the server: `diagnose-production`. This skill is for o
 - "Request Production" on the app's page opens it to every student once an admin agrees. "The life
   of an app" in `.agents/pesudev-skills/oauth2/docs/architecture.md` has the rest.
 
-| The app                            | Flow                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| Has a server                       | Authorization code with PKCE. The secret stays on the server                              |
-| A CLI, a device, or a bot          | Device flow: the owner turns it on for the app                                            |
-| Runs only in a browser or a phone  | Not without a small server. The portal gives every app a secret, and this one cannot hide it |
+| The app                           | Flow                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Has a server                      | Authorization code with PKCE. The secret stays on the server                                 |
+| A CLI, a device, or a bot         | Device flow: the owner turns it on for the app                                               |
+| Runs only in a browser or a phone | Not without a small server. The portal gives every app a secret, and this one cannot hide it |
 
 A CLI that is given to other people cannot hide a secret either. Say so, and leave it to a
 maintainer.
@@ -51,22 +51,22 @@ maintainer.
 Ask for the exact request and our exact answer, without the secret, the code and the tokens. Most
 errors name the problem.
 
-| The app or the student sees               | Cause                                                                                      | What the developer does                                                          |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| "Application in Testing Mode"             | The student is neither the owner nor a tester                                              | Adds a tester, or asks for production                                            |
-| "Application Suspended"                   | An admin suspended it. The owner got a mail with the reason                                | Asks the admins                                                                  |
-| "Client application not found"            | A wrong `client_id`, or the app is on the other server                                     | Compares the server and the id                                                   |
-| "Redirect URI is not registered"          | It is compared character by character                                                      | Compares it, including the slash at the end                                      |
-| `invalid_client`                          | A wrong or replaced secret, no secret, or a suspended app. `error_description` says which  | Checks the portal                                                                |
-| `invalid_grant` for a code                | Used twice, older than 10 minutes, another redirect URI, or a verifier that does not match | Often the app sends the exchange twice                                           |
-| `invalid_grant` for a refresh token       | Past 14 days, revoked, or an old one was used again                                        | Saves each new one, and refreshes from one place                                 |
-| No refresh token                          | `offline_access` was not asked for                                                         | Adds it                                                                          |
-| `unauthorized_client` in the device flow  | It is not turned on for this app                                                           | Turns it on in the portal                                                        |
-| 401 "Consent for this scope was revoked"  | The student withdrew it, or consented again to fewer scopes                                | Asks for all scopes again                                                        |
-| 403 `consent_required`                    | No usable stored credentials                                                               | Sends the student through sign-in again                                          |
-| 403 `insufficient_scope`                  | The token was made without that scope                                                      | Asks for it, and uses the new token                                              |
-| 501                                       | The resource is `pending`                                                                  | Nothing. It is not available yet                                                 |
-| The ID token's signature is wrong         | The app keeps old keys                                                                     | Fetches `/jwks.json` again. All apps at once: `diagnose-production`              |
+| The app or the student sees              | Cause                                                                                      | What the developer does                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| "Application in Testing Mode"            | The student is neither the owner nor a tester                                              | Adds a tester, or asks for production                               |
+| "Application Suspended"                  | An admin suspended it. The owner got a mail with the reason                                | Asks the admins                                                     |
+| "Client application not found"           | A wrong `client_id`, or the app is on the other server                                     | Compares the server and the id                                      |
+| "Redirect URI is not registered"         | It is compared character by character                                                      | Compares it, including the slash at the end                         |
+| `invalid_client`                         | A wrong or replaced secret, no secret, or a suspended app. `error_description` says which  | Checks the portal                                                   |
+| `invalid_grant` for a code               | Used twice, older than 10 minutes, another redirect URI, or a verifier that does not match | Often the app sends the exchange twice                              |
+| `invalid_grant` for a refresh token      | Past 14 days, revoked, or an old one was used again                                        | Saves each new one, and refreshes from one place                    |
+| No refresh token                         | `offline_access` was not asked for                                                         | Adds it                                                             |
+| `unauthorized_client` in the device flow | It is not turned on for this app                                                           | Turns it on in the portal                                           |
+| 401 "Consent for this scope was revoked" | The student withdrew it, or consented again to fewer scopes                                | Asks for all scopes again                                           |
+| 403 `consent_required`                   | No usable stored credentials                                                               | Sends the student through sign-in again                             |
+| 403 `insufficient_scope`                 | The token was made without that scope                                                      | Asks for it, and uses the new token                                 |
+| 501                                      | The resource is `pending`                                                                  | Nothing. It is not available yet                                    |
+| The ID token's signature is wrong        | The app keeps old keys                                                                     | Fetches `/jwks.json` again. All apps at once: `diagnose-production` |
 
 ## 4. Try it with a real library
 

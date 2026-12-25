@@ -26,17 +26,17 @@ a note that says so.
 
 ## 2. Decide on each one
 
-| The comment                                               | Do                                                                                                                                                              |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A fault                                                   | Reproduce it, then fix it with a test that failed before                                                                                                        |
-| A question ("is this in the RFC?", "why is this here?")   | Answer it, with the section, the file or a measurement. It is not a request: change the code only if there is no good answer                                    |
-| A nit or a matter of taste                                | Do it                                                                                                                                                           |
-| "Not your bug, but ..."                                   | Do it if it is small and in the files you changed. Otherwise offer a pull request of its own                                                                    |
-| Something that costs security, breaks apps or a spec      | Neither do it nor drop it in silence. Say what it would cost, give the alternatives and which one you would take, and let the reviewer decide                   |
-| A maintainer decides about the product                    | That settles it. Change the spec in the same pull request, and note that `.agents/pesudev-skills/oauth2/docs/settled-questions.md` needs a row (`update-agent-skills`) |
-| More than this pull request is about                      | Propose a follow-up, and wait for a yes                                                                                                                         |
-| Not clear                                                 | One question, with your best reading of it. Go on with the rest                                                                                                 |
-| From a bot                                                | Check it against the code before you believe it. On pesu-dev/oauth2#4, two rounds asked for opposite things                                                     |
+| The comment                                             | Do                                                                                                                                                                     |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A fault                                                 | Reproduce it, then fix it with a test that failed before                                                                                                               |
+| A question ("is this in the RFC?", "why is this here?") | Answer it, with the section, the file or a measurement. It is not a request: change the code only if there is no good answer                                           |
+| A nit or a matter of taste                              | Do it                                                                                                                                                                  |
+| "Not your bug, but ..."                                 | Do it if it is small and in the files you changed. Otherwise offer a pull request of its own                                                                           |
+| Something that costs security, breaks apps or a spec    | Neither do it nor drop it in silence. Say what it would cost, give the alternatives and which one you would take, and let the reviewer decide                          |
+| A maintainer decides about the product                  | That settles it. Change the spec in the same pull request, and note that `.agents/pesudev-skills/oauth2/docs/settled-questions.md` needs a row (`update-agent-skills`) |
+| More than this pull request is about                    | Propose a follow-up, and wait for a yes                                                                                                                                |
+| Not clear                                               | One question, with your best reading of it. Go on with the rest                                                                                                        |
+| From a bot                                              | Check it against the code before you believe it. On pesu-dev/oauth2#4, two rounds asked for opposite things                                                            |
 
 - **Look for the same thing elsewhere.** A wrong sentence on the consent screen of
   pesu-dev/oauth2#9 was also on the privacy page, in `/docs` and in the scope's description.

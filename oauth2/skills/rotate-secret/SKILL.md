@@ -22,15 +22,15 @@ value, repeat one, or put one in a command.
 All but the first are environment variables on Render. A new value needs a restart, so sign-ins in
 progress are lost.
 
-| Secret                                    | Stops working                                                       | Goes on                                      | With it                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
-| An app's client secret                    | The old secret, at once                                             | The app's tokens                             | Its owner does it: "Rotate Secret" on the app's page       |
-| `SESSION_SECRET`                          | Everybody's session on our pages                                    | The apps' tokens                             | Look at what admins and owners changed while it was known  |
-| `VAULT_MASTER_KEY`                        | Reading PESU Academy data, for every student                        | Sign-in, tokens and consents                 | **Empty the `vault` collection too** (below)               |
-| `TOKEN_SIGNING_KEY_PEM`                   | Every access and ID token                                           | Refresh tokens: apps get new tokens for them | **A new `TOKEN_SIGNING_KEY_ID` at the same time** (below)  |
-| `TOKEN_EXCHANGE_SECRET`                   | The first-party client, until it has the new one                    | Everything else                              | Change it in both places                                   |
-| The certificate in `MONGO_X509_CERT_PATH` | Everything, if the old one is withdrawn before the new one is in    | Everything, if the new one goes in first     | A new one in Atlas, then on Render, then withdraw the old  |
-| `GMAIL_SMTP_APP_PASSWORD`                 | Mails. No action waits for one                                      | Everything else                              | Withdraw the old one in the Google account                 |
+| Secret                                    | Stops working                                                    | Goes on                                      | With it                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| An app's client secret                    | The old secret, at once                                          | The app's tokens                             | Its owner does it: "Rotate Secret" on the app's page      |
+| `SESSION_SECRET`                          | Everybody's session on our pages                                 | The apps' tokens                             | Look at what admins and owners changed while it was known |
+| `VAULT_MASTER_KEY`                        | Reading PESU Academy data, for every student                     | Sign-in, tokens and consents                 | **Empty the `vault` collection too** (below)              |
+| `TOKEN_SIGNING_KEY_PEM`                   | Every access and ID token                                        | Refresh tokens: apps get new tokens for them | **A new `TOKEN_SIGNING_KEY_ID` at the same time** (below) |
+| `TOKEN_EXCHANGE_SECRET`                   | The first-party client, until it has the new one                 | Everything else                              | Change it in both places                                  |
+| The certificate in `MONGO_X509_CERT_PATH` | Everything, if the old one is withdrawn before the new one is in | Everything, if the new one goes in first     | A new one in Atlas, then on Render, then withdraw the old |
+| `GMAIL_SMTP_APP_PASSWORD`                 | Mails. No action waits for one                                   | Everything else                              | Withdraw the old one in the Google account                |
 
 **The vault key.** `getAcademySession` cannot open old documents any more, and data calls answer 403
 `consent_required`. The app then sends the student here again. But the authorize page only looks
