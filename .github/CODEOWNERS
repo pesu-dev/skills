@@ -3,3 +3,4 @@
 
 # Each project folder is owned by that project's maintainers
 /auth/ @pesu-dev/auth-maintainers
+/ask-pesu/ @pesu-dev/ask-pesu-maintainers

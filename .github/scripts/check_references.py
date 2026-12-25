@@ -51,6 +51,11 @@ FILE_SUFFIXES = {
     ".ini",
     ".sh",
     ".example",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".css",
+    ".ipynb",
 }
 SUBMODULE = ".agents/pesudev-skills"
 # The checkout's .github/agents/ is generated from this repository's roles, so a name found only there
@@ -235,14 +240,20 @@ class Checker:
     def is_path(self, text: str) -> bool:
         """Say whether a span names a file or folder rather than something else with a slash in it.
 
+        A path is one that starts at the root of a repository, or that ends like a file. The second catches a
+        path cut short, such as `app/rag.py` for `services/api/app/rag.py`, which an agent would not find.
+
         Args:
             text (str): The span, without a line number.
 
         Returns:
-            bool: True for `app/pesu.py`, `tests/unit/` or `pyproject.toml`; False for `origin/dev`.
+            bool: True for `app/pesu.py`, `tests/unit/` or `pyproject.toml`; False for `origin/dev` and for a
+            route such as `/openapi.json`.
         """
+        if text.startswith("/"):
+            return False
         if "/" in text:
-            return text.split("/", 1)[0] in self.top_level
+            return text.split("/", 1)[0] in self.top_level or Path(text).suffix in FILE_SUFFIXES
         return Path(text).suffix in FILE_SUFFIXES and bool(re.fullmatch(r"[\w.-]+", text))
 
     def path_problem(self, text: str) -> tuple[str, str] | None:
