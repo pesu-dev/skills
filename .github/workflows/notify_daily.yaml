@@ -1,0 +1,47 @@
+name: Daily update check
+
+# Starts the Update agent skills workflow of every project once a day, in case the one that a merge started was missed
+# or failed. Each opens, updates or merges its pull request, whichever is due, and does nothing if its project already
+# has the last change to common/ and its own folder.
+#
+# It is separate from the notify workflows because GitHub disables scheduled workflows in a public repository after 60
+# days without activity. If that happens, enable it again in the Actions tab; merges are still announced without it.
+#
+# A new project is one more entry in the matrix.
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+# Everything goes through the app's token
+permissions: {}
+
+jobs:
+  notify:
+    name: notify-${{ matrix.project }}
+    runs-on: ubuntu-latest
+    if: github.ref_name == 'main'
+    strategy:
+      # A project that cannot be told does not stop the others
+      fail-fast: false
+      matrix:
+        project: [ auth, ask-pesu ]
+
+    steps:
+      # GITHUB_TOKEN cannot reach another repository. The app can do more than this needs, so the token is limited to
+      # what sending the event takes.
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: pesu-dev
+          repositories: ${{ matrix.project }}
+          permission-contents: write
+
+      - name: Start Update agent skills
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PROJECT: ${{ matrix.project }}
+        run: gh api "repos/pesu-dev/${PROJECT}/dispatches" -f event_type=skills-updated
