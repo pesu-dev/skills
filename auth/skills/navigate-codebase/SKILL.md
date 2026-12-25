@@ -38,7 +38,7 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 ```bash
 rg -n "def |class " app/pesu.py            # outline of a module
 rg -n "ProfileParseError" app tests         # every raise and every test of an error
-rg -n "campusCode|campus_code" -g '!uv.lock' # a field across code, docs and tests
+rg -n "campusCode|campus_code" -g '!uv.lock' -g '!openapi.json' .   # a field across code, docs and tests
 rg -n "@pytest.mark.secret_required" tests  # the live tests
 git log --oneline -- app/pesu.py | head     # history of a file
 git log -S "compare_digest" --oneline       # when a construct was introduced

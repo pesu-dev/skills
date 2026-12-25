@@ -7,7 +7,8 @@ description: Bump the pesu-auth project version by exactly one step once per pul
 
 The *Version check* job of CI Checks fails a PR unless `project.version` in `pyproject.toml` is
 **exactly one step** above the base branch's **and** `uv.lock` records the same version. The version
-is the API version shown in `/openapi.json`, and the production release tags it `vX.Y.Z`.
+is the API version shown in `/openapi.json`, and the production release tags it `vX.Y.Z`. The
+committed `openapi.json` has `0.0.0` in its place, so a bump does not change that file.
 
 ## Rules (from `.github/scripts/check_version_bump.py` and CONTRIBUTING)
 

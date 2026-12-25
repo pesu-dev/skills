@@ -21,7 +21,7 @@ not, add characterisation tests first, in a separate commit.
 ## During
 
 - Small steps, each leaving the suite green. Commit each step (`refactor: ...`).
-- Keep public names that tests or docs refer to, or update every reference (`rg -n "<name>"`).
+- Keep public names that tests or docs refer to, or update every reference (`rg -n "<name>" .`).
 - Keep the patch points tests rely on: `app.app.metrics`, `app.app.pesu_academy`,
   `app.metrics.auth.METRICS_TOKEN`, `app.pesu.httpx2.AsyncClient` (the `wire` fixture) and
   `app.pesu.httpx2.AsyncClient.post` (the `upstream` fixture) are patched by name.
@@ -34,7 +34,7 @@ not, add characterisation tests first, in a separate commit.
 
 ```bash
 uv run python scripts/run_tests.py
-uv run python scripts/export_openapi.py --check         # must pass with openapi.json unchanged
+uv run python scripts/export_openapi.py --check         # must pass without regenerating openapi.json
 uv run pre-commit run --all-files
 ```
 
