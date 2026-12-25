@@ -41,6 +41,7 @@ uv run python scripts/run_tests.py           # canonical test run, 100% line and
 uv run pytest tests/unit -q                  # fast offline tests
 uv run pre-commit run --all-files            # everything CI runs
 uv run ruff check . && uv run ruff format --check .
+uv run python scripts/export_openapi.py      # after an API change: regenerate openapi.json
 uv run --all-groups mypy                     # type check: strict over app/, scripts/, .github/scripts/; tests/ without annotations
 docker build . --tag pesu-auth && docker run --rm -p 5000:5000 pesu-auth
 ```
@@ -63,6 +64,7 @@ app/docs/               OpenAPI request/response examples per route (enforced by
 app/templates/          playground.html, the API Explorer served at /
 docs/                   the repository's own docs (architecture, development, testing, metrics,
                         deployment), kept current by tests/unit/test_docs.py
+openapi.json            generated copy of the schema (scripts/export_openapi.py; never edit by hand)
 tests/unit/             offline tests, one file per concern; their fixtures in tests/unit/conftest.py
 tests/conftest.py       fixtures shared with the live tests: the fixture payloads, live_authenticate, the live checks
 tests/functional/       PESUAcademy against the real site
@@ -90,7 +92,8 @@ Details: `.agents/pesudev-skills/auth/docs/architecture.md`.
    PESU's profile response could not be parsed).
 1. **The API contract is camelCase, strict and documented.** Models use `alias_generator=to_camel`,
    `strict=True`, and request models `extra="forbid"`. Every route has tags, a docstring and an
-   `app/docs/` module; `tests/unit/test_openapi_docs.py` enforces it. (`.agents/pesudev-skills/auth/docs/api-contract.md`)
+   `app/docs/` module; `tests/unit/test_openapi_docs.py` enforces it. A change to the schema comes
+   with a regenerated `openapi.json`. (`.agents/pesudev-skills/auth/docs/api-contract.md`)
 1. **Every upstream call** goes through `_upstream_call` and every `httpx2.AsyncClient` is closed on
    every path, including cancellation. Nothing reaches PESU Academy without passing the rate limits,
    the circuit breakers and a bulkhead slot first. (`.agents/pesudev-skills/auth/docs/architecture.md`)

@@ -32,6 +32,8 @@ description: Bring pesu-auth documentation in step with behaviour - README secti
    `PES1UG20CS001`, `John Doe`, `johndoe@gmail.com`, `1234567890`, `2002-01-31`).
 1. Swagger examples in `app/docs/` must validate against their models:
    `uv run pytest tests/unit/test_openapi_docs.py tests/unit/test_docs.py -q`.
+1. If anything in the schema changed (an example, a route's docstring, the description of a field or
+   a response), regenerate `openapi.json`: `uv run python scripts/export_openapi.py`.
 1. Format Markdown: `uv run pre-commit run mdformat --all-files` (it rewrites tables and list
    numbering; commit what it produces).
 1. Look at the API Explorer (`http://localhost:5000/`) and Swagger (`/docs`) for any route you

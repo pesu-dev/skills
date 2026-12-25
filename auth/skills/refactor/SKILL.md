@@ -12,7 +12,7 @@ level, a metric name or label, a timing guarantee, or a close/cancel path.
 
 ```bash
 uv run python scripts/run_tests.py > /tmp/before-tests.txt 2>&1
-uv run python -c "import json; from app.app import app; print(json.dumps(app.openapi(), sort_keys=True))" > /tmp/before-openapi.json
+uv run python scripts/export_openapi.py --check         # openapi.json is current to begin with
 ```
 
 Coverage must be 100% on the code you are about to move (`--cov-report=term-missing`). If it is
@@ -21,7 +21,7 @@ not, add characterisation tests first, in a separate commit.
 ## During
 
 - Small steps, each leaving the suite green. Commit each step (`refactor: ...`).
-- Keep public names that tests or docs refer to, or update every reference (`rg -n "<name>"`).
+- Keep public names that tests or docs refer to, or update every reference (`rg -n "<name>" .`).
 - Keep the patch points tests rely on: `app.app.metrics`, `app.app.pesu_academy`,
   `app.metrics.auth.METRICS_TOKEN`, `app.pesu.httpx2.AsyncClient` (the `wire` fixture) and
   `app.pesu.httpx2.AsyncClient.post` (the `upstream` fixture) are patched by name.
@@ -34,8 +34,7 @@ not, add characterisation tests first, in a separate commit.
 
 ```bash
 uv run python scripts/run_tests.py
-uv run python -c "import json; from app.app import app; print(json.dumps(app.openapi(), sort_keys=True))" > /tmp/after-openapi.json
-diff /tmp/before-openapi.json /tmp/after-openapi.json   # must be empty
+uv run python scripts/export_openapi.py --check         # must pass without regenerating openapi.json
 uv run pre-commit run --all-files
 ```
 

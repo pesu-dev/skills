@@ -53,6 +53,10 @@ uv sync --all-groups
 uv run pre-commit run --all-files
 ```
 
+If `openapi.json` conflicts, do not merge the JSON by hand. Resolve the other files, run
+`uv run python scripts/export_openapi.py`, which replaces the whole file, then
+`git add openapi.json` and `git rebase --continue`.
+
 Re-check the version against the new base (`bump-version`) if `dev` moved.
 
 ## 4. Push the branch

@@ -42,9 +42,11 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 | `app/docs/*.py`                         | `ApiDocs` request and response examples per route, fed to the route decorators                                        |
 | `app/templates/playground.html`         | The API Explorer at `/`: one self-contained file, no build step                                                       |
 | `docs/`                                 | The repository's human documentation: architecture, development, testing, metrics, deployment                         |
+| `openapi.json`                          | A generated copy of the schema, so that a PR's diff shows an API change; never edited by hand                         |
 | `scripts/run_tests.py`                  | The canonical test runner (coverage, live-test fallback)                                                              |
 | `scripts/benchmark/`                    | Load benchmarks against a running instance, and their analysis                                                        |
 | `scripts/sync_agents.py`                | Generates `.github/agents/` from the roles in the submodule; `--check` is the `sync-agents` hook                      |
+| `scripts/export_openapi.py`             | Writes the schema to `openapi.json`; `--check` is the `export-openapi` hook                                           |
 | `.github/agents/*.agent.md`             | GitHub Copilot custom agents, one generated wrapper per role; never edited by hand                                    |
 | `.github/scripts/check_version_bump.py` | Used by the *Version check* job                                                                                       |
 | `.github/scripts/check_skills_merge.py` | Decides whether the Update agent skills workflow may merge its own pull request                                       |
@@ -160,6 +162,11 @@ replaces `app.openapi` with `_openapi_without_phantom_validation_errors`, which:
 The schema is built on the first call, so it includes the routes added after the install, and is
 cached on `app.openapi_schema`. Tests reset it with `app.openapi_schema = None`. Both helpers take
 the app as an argument: `app/openapi.py` cannot import `app.app`, which imports it.
+
+`scripts/export_openapi.py` writes the same schema to `openapi.json`, with sorted keys and `0.0.0`
+wherever the version was: in `info.version` and in the `/health` examples. Every PR raises the
+version, so the real one would change the file in every PR and make open PRs conflict. The schema
+the app serves keeps the real version.
 
 ## Configuration
 

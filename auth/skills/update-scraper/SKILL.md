@@ -92,6 +92,7 @@ when one is missed:
 1. `ProfileField` and `ProfileModel` in `app/models/profile.py`: same position in both, with title,
    description and example; the description becomes the Swagger docs.
 1. Both full-profile examples in `app/docs/authenticate.py`, and the README `ProfileObject` table.
+1. `openapi.json`, once the models and examples are done: `uv run python scripts/export_openapi.py`.
 1. The fixture payloads and `FULL_PROFILE` in `tests/conftest.py`, with the type PESU sends the
    field as; the shape test then checks the field against PESU's real response.
 1. A `TEST_*` variable named after the field in `.env.example`, `PROFILE_VARIABLES` in

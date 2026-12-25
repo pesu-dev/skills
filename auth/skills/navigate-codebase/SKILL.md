@@ -24,6 +24,7 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 | Where is a metric recorded?                  | `rg -n "<CONSTANT_NAME>" app`                                                                                                    |
 | What do Swagger and the Explorer show?       | `app/docs/<route>.py`, route decorators in `app/app.py`; the Explorer is `app/templates/playground.html` (`change-api-explorer`) |
 | How is the OpenAPI schema customised?        | `install_openapi` in `app/openapi.py`: FastAPI's own 422s dropped, and the documented examples put back as written               |
+| Where does `openapi.json` come from?         | `scripts/export_openapi.py` writes the app's schema to it, without the version; the `export-openapi` hook checks it              |
 | How are tests run in CI?                     | The *Test suite & coverage* job in `.github/workflows/ci_checks.yml`, `scripts/run_tests.py`                                     |
 | What does CI check?                          | `.github/workflows/ci_checks.yml`, `.agents/pesudev-skills/auth/docs/ci-cd.md`                                                   |
 | Where do Copilot's custom agents come from?  | Generated into `.github/agents/` from `.agents/pesudev-skills/auth/agents/` by `scripts/sync_agents.py`                          |
@@ -37,7 +38,7 @@ repository's `docs/architecture.md`, then `.agents/pesudev-skills/auth/docs/arch
 ```bash
 rg -n "def |class " app/pesu.py            # outline of a module
 rg -n "ProfileParseError" app tests         # every raise and every test of an error
-rg -n "campusCode|campus_code" -g '!uv.lock' # a field across code, docs and tests
+rg -n "campusCode|campus_code" -g '!uv.lock' -g '!openapi.json' .   # a field across code, docs and tests
 rg -n "@pytest.mark.secret_required" tests  # the live tests
 git log --oneline -- app/pesu.py | head     # history of a file
 git log -S "compare_digest" --oneline       # when a construct was introduced

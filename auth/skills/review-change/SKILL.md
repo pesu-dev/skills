@@ -38,6 +38,7 @@ completeness and scope.
 - Status codes follow the table; errors raised as `PESUAcademyError` subclasses; standard error body.
 - Every new error class has a `code` of its own; no existing code renamed, removed or reused, in
   `ErrorCode` or in the tests' `ERROR_CODES`.
+- The diff of `openapi.json` shows every schema change the PR means to make, and nothing else.
 - Is anything backwards-incompatible? If yes: major bump, `!` commit, called out in the PR.
 
 **Upstream client** (`change-upstream-client` invariants), if `app/pesu.py` or `app/models/upstream.py` changed

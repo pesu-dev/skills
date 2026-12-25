@@ -86,6 +86,8 @@ traffic: do not read them as callers.
    changes, update "How collection works" there.
 1. Tests: collector and renderer tests if the family type is new, the instrumentation test for the
    code path, and the JSON key set in `tests/unit/test_metrics_endpoints.py::test_json_format_shape`.
+1. `openapi.json`, last, since the model and both examples are in the schema:
+   `uv run python scripts/export_openapi.py`.
 
 Renaming or removing a metric, or changing its labels or its shape in the JSON view, breaks
 anything that reads `/metrics`: treat it as a breaking change for the PR description even though

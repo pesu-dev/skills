@@ -74,6 +74,8 @@ the model is strict. Import the constant at the top of the file with the others.
 - Prometheus rendering of the new family appears (`tests/unit/test_metrics_prometheus.py` style).
 - `uv run pytest tests/unit/test_openapi_docs.py -q` (the Prometheus example is compared with a real
   payload).
+- `uv run python scripts/export_openapi.py`, and commit `openapi.json`: the model and both examples
+  are in the schema.
 
 ## 7. Verify by hand
 

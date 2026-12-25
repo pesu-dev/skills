@@ -49,7 +49,8 @@ Summarise the release for the maintainer, in three groups, each change with its 
 
 - **Callers of `/authenticate`:** new or changed status codes, error codes, messages,
   headers such as `Retry-After`, fields and validation. Compare
-  `git diff origin/main origin/dev -- README.md app/docs/ app/models/`.
+  `git diff origin/main origin/dev -- README.md app/docs/ app/models/`. Add `openapi.json` once a
+  release has put it on `main` (it came with 5.34.0): its diff shows every change to the schema.
 - **Operators:** `/metrics` (new families, labels, or a changed shape in the JSON view), settings,
   log lines, `/health`.
 - **No one outside:** tests, CI, docs and the agent material.

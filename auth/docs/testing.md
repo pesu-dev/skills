@@ -218,6 +218,8 @@ cleanup (`test_a_cancellation_during_the_close_still_closes`).
   asserts the upstream and client metrics path by path).
 - The OpenAPI and contract tests pass unchanged for a new route; they fail if its docs are missing
   (see `.agents/pesudev-skills/auth/docs/api-contract.md`).
+- `openapi.json` is regenerated when the schema changes, or `test_the_committed_schema_is_current`
+  fails.
 - `tests/unit/test_docs.py` passes: a new error class, CLI option or environment variable must be
   in the tables in `docs/`, a new error code in the README's "Errors" table too, and every path a
   `docs/` page names must exist.
@@ -239,4 +241,5 @@ hooks* job with `SKIP=pytest`, and the tests in *Test suite & coverage*
 on PRs other than Dependabot's, in the merge queue and on pushes to `dev`.
 `tests/unit/test_sync_agents.py` compares the committed `.github/agents/` with the submodule, and
 skips that one test when the submodule is not checked out.
+`tests/unit/test_export_openapi.py` compares `openapi.json` with the app's schema, and never skips.
 See `.agents/pesudev-skills/auth/docs/ci-cd.md`.
