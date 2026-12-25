@@ -62,7 +62,8 @@ agree in their thread instead of repeating it.
 
 Load `review-change`, and `security-review` if it applies. Then the pull request itself:
 
-- The title becomes the commit on `dev`: is it an accurate Conventional Commit?
+- The title becomes the commit on `dev` (with a single commit, that commit's title does): is it an
+  accurate Conventional Commit?
 - Does it close its issue, and stay within it?
 - Are the ticked boxes true, and is the evidence there? For a prompt or retrieval change, answers
   before and after. For `services/db`, the note that it first runs in production.
