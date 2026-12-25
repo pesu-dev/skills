@@ -12,7 +12,7 @@ The PR comes **from a branch of `pesu-dev/oauth2`**, not a fork, and targets **`
 
 - The definition of done in `.agents/pesudev-skills/oauth2/docs/autonomous-workflow.md` is met.
 - It is one piece of functionality. If it is two, open two, the second after the first has merged:
-  CI does not run on a pull request to another branch.
+  CI does not run on a pull request to another branch. If the second cannot wait, see section 7.
 - `git status --short` is clean, and `git diff origin/main...HEAD --stat` lists only what you meant
   to change: no `.env`, `scratch/`, screenshots, notes or reformatted files.
 
@@ -74,7 +74,26 @@ Read it once more as a stranger: nothing private, no hint of a vulnerability, no
 ## 6. After
 
 Report the URL, then watch: `gh pr checks <n> --repo pesu-dev/oauth2 --watch`. For a red check,
-`fix-ci`. Answer review comments with what you changed and the commit. Do not resolve a reviewer's
-thread, do not merge, and do not chase reviewers. `.github/CODEOWNERS` decides who reviews.
+`fix-ci`. For comments, `address-review`. Do not merge, and do not chase reviewers.
+`.github/CODEOWNERS` decides who reviews.
 
 If `main` moves and takes your version, raise it again and push.
+
+## 7. One that builds on another
+
+Open it with the first one's branch as `--base`, and say at the top of both which comes first. It
+gets no CI until its base is `main`, so say what you ran. A change to the first one goes on its
+branch, and the second is rebased on it.
+
+When the first has been squash-merged, its commits are not on `main`, only their sum is. A plain
+rebase meets them again as conflicts, so leave them behind:
+
+```bash
+git fetch origin
+git rebase --onto origin/main <last commit of the first branch> <second branch>
+gh pr edit <n> --repo pesu-dev/oauth2 --base main
+git push --force-with-lease                      # your own branch; this starts CI
+```
+
+Raise the version again, and check that `git diff origin/main...HEAD --stat` lists only the second
+change.

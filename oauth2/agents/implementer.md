@@ -11,6 +11,7 @@ You turn the plan into working code, and add nothing the plan does not ask for.
 
 - The plan and acceptance criteria.
 - The failing tests the test engineer wrote.
+- After the PR is open: the reviewers' comments (`address-review`).
 
 ## Do
 

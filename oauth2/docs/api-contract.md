@@ -18,6 +18,9 @@ the code, both of those and the spec the same.
 | `/api/v1/<resource>`                | GET      | An access token with that resource's scope                |
 | `/health`                           | GET      | Nothing                                                   |
 
+Every app made in the portal has a secret (`client_secret_post`; the header works too). The server
+accepts clients without one, but the portal cannot make them.
+
 `/api/<resource>` is the same as `/api/v1/<resource>`. The public routes answer any origin (CORS
 `*`).
 
@@ -47,8 +50,8 @@ serves our own pages and may change at any time. Neither is documented for apps.
 | Code          | `code_...`                                       | 10 minutes, one use                                                          |
 | Device code   | `dev_...`, and `XXXX-XXXX` for the student       | 10 minutes, one use                                                          |
 
-Using an old refresh token again ends every token of that sign-in. `sub` is `usr_...`, stays the
-same for a student across apps, and is never given to someone else.
+Using an old refresh token again ends every refresh token of that sign-in. `sub` is `usr_...`, stays
+the same for a student across apps, and is never given to someone else.
 
 Claims come from the scopes (`profileClaims`), the same in the ID token and in userinfo.
 `src/lib/oidc/scopes.ts` lists every scope, what it releases and the words on the consent screen.
@@ -96,6 +99,9 @@ Academy does not have is left out of its row, never sent as null or zero.
 | A new required parameter, or a stricter check on an old one                                  | Accepting more than before               |
 | Another issuer, algorithm or `aud`, or a new signing key without the old one in `/jwks.json` | A faster answer                          |
 | A shorter lifetime                                                                           | A clearer `error_description`            |
+
+`/docs` promises apps more than that for the resource API: a breaking change there gets a new path
+(`/api/v2`), and the old one stays for a while.
 
 A breaking change is a **major** version, needs a maintainer's agreement first, and says in the PR
 what an app has to do.

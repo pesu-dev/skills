@@ -21,6 +21,10 @@ security problem: this repository is public.
   one has to keep revoked tokens long enough to notice that one is used again.
 - The proxy asks for a sign-in on every path that starts with `/portal`, `/admin` or `/settings`, so
   on a new page such as `/portal-help` too.
+- `/docs` tells the developer of a device app to use a public client, but every app made in the portal
+  has a secret. Only a document changed by hand has `token_endpoint_auth_method: none`.
+- `.githooks/post-merge` never installs packages after a pull. It looks at staged files, and there
+  are none by then. Run `pnpm install` when `pnpm-lock.yaml` changed.
 
 ## In comments and docs
 
@@ -31,5 +35,8 @@ security problem: this repository is public.
 - `.env.example` mentions Cloud Run. The app runs on Render.
 - `tests/README.md` names routes without their prefix (`/token` for `/oauth2/token`) and calls the
   components Apple-style. It is right about which file tests what.
+- `.githooks/install.sh` says that the pre-commit hook runs Vitest. It runs the type check and
+  ESLint.
+- The sample discovery document in `/docs` leaves out `client_secret_basic`, which works.
 - The sample key in `/docs` has the `kid` `pesu-oidc-active-key`. The real one is `pesu-key-1`, or
   what `TOKEN_SIGNING_KEY_ID` says.

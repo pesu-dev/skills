@@ -9,8 +9,8 @@ file has the rules and the handoffs between roles.
 An agent working autonomously **may**: read anything in the repository; create branches; edit code,
 tests and docs; run the server, its tests and a MongoDB of its own on this machine; build the Docker
 image; commit; push **the branch it created** to `pesu-dev/oauth2`; open a PR from it to `main`;
-read CI results and push fixes to its own branch; read the public pages, `/health` and discovery of
-staging.
+read CI results, push fixes to its own branch, and answer the review of its own pull request; read
+the public pages, `/health` and discovery of staging.
 
 An agent **must not**: push to `main` or to a branch it did not create; delete branches; merge,
 approve or close PRs it did not open; open or edit issues; deploy, promote or approve a promotion;
@@ -42,21 +42,23 @@ below with the exact question or blocker.
 
 ## The lifecycle
 
-| #   | Phase     | Role                                           | Skills                                         | Exit criterion                                                                           |
-| --- | --------- | ---------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 1   | Triage    | `planner`                                      | `triage-issue`, `navigate-codebase`            | Problem restated and confirmed on `main`, acceptance criteria written                    |
-| 2   | Plan      | `planner`                                      | the area skill, `write-spec`                   | Files to change, gates and contract affected, tests, docs, risks. A new flow has a spec  |
-| 3   | Set up    | `implementer`                                  | `setup-environment`                            | Clean branch from `origin/main`; checks pass before any change                           |
-| 4   | Tests     | `test-engineer`                                | `write-tests`                                  | Tests for each criterion exist and fail for the right reason                             |
-| 5   | Implement | `implementer`, `protocol-specialist` for flows | the area skill                                 | The tests pass, and the code follows `.agents/pesudev-skills/oauth2/docs/conventions.md` |
-| 6   | Verify    | `test-engineer`                                | `run-checks`, `run-locally`, `test-in-browser` | Every check passes, and the flow was run against a real server                           |
-| 7   | Document  | `docs-writer`                                  | `update-docs`                                  | `/docs`, the spec, `.env.example`, README and comments match the behaviour               |
-| 8   | Review    | `reviewer`, `security-auditor`                 | `review-change`, `security-review`             | No blocking findings; each finding fixed, or answered in writing                         |
-| 9   | PR        | `release-manager`                              | `bump-version`, `open-pull-request`            | Version raised, commits clean, PR open against `main`                                    |
-| 10  | CI        | `ci-investigator`                              | `fix-ci`                                       | All checks green, or a blocker reported                                                  |
+| #   | Phase             | Role                                           | Skills                                         | Exit criterion                                                                           |
+| --- | ----------------- | ---------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | Triage            | `planner`                                      | `triage-issue`, `navigate-codebase`            | Problem restated and confirmed on `main`, acceptance criteria written                    |
+| 2   | Plan              | `planner`                                      | the area skill, `write-spec`                   | Files to change, gates and contract affected, tests, docs, risks. A new flow has a spec  |
+| 3   | Set up            | `implementer`                                  | `setup-environment`                            | Clean branch from `origin/main`; checks pass before any change                           |
+| 4   | Tests             | `test-engineer`                                | `write-tests`                                  | Tests for each criterion exist and fail for the right reason                             |
+| 5   | Implement         | `implementer`, `protocol-specialist` for flows | the area skill                                 | The tests pass, and the code follows `.agents/pesudev-skills/oauth2/docs/conventions.md` |
+| 6   | Verify            | `test-engineer`                                | `run-checks`, `run-locally`, `test-in-browser` | Every check passes, and the flow was run against a real server                           |
+| 7   | Document          | `docs-writer`                                  | `update-docs`                                  | `/docs`, the spec, `.env.example`, README and comments match the behaviour               |
+| 8   | Review            | `reviewer`, `security-auditor`                 | `review-change`, `security-review`             | No blocking findings; each finding fixed, or answered in writing                         |
+| 9   | PR                | `release-manager`                              | `bump-version`, `open-pull-request`            | Version raised, commits clean, PR open against `main`                                    |
+| 10  | CI                | `ci-investigator`                              | `fix-ci`                                       | All checks green, or a blocker reported                                                  |
+| 11  | Answer the review | `implementer`                                  | `address-review`                               | Each comment is done, answered, or waiting for a decision                                |
 
-Go back from 8 to 5 until the review is clean, and from 10 to 5 when CI finds something. A small fix
-goes through the same phases, only shorter: its test still comes first, and it is still reviewed.
+Go back from 8 to 5 until the review is clean, and from 10 or 11 to 5 when CI or a reviewer finds
+something. A small fix goes through the same phases, only shorter: its test still comes first, and it
+is still reviewed.
 
 ### Using roles
 

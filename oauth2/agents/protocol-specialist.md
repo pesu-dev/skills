@@ -21,7 +21,8 @@ an account in the wrong hands.
    bearer errors (6750), revocation (7009), the device flow (8628), the security best practice
    (9700), OpenID Connect Core and Discovery. If this server deliberately does something else, the
    spec says so.
-1. Load the skill: `change-oidc-flow`, `change-scopes` or `change-vault`.
+1. Load the skill: `change-oidc-flow`, `change-scopes` or `change-vault`, or `connect-app` for a
+   client that fails.
 1. Write down what an attacker controls at each step (parameters, redirect URI, timing, a second
    request at the same moment, a stolen code or token), and which check stops them.
 1. Keep the browser flow and the device flow the same where they share a rule.

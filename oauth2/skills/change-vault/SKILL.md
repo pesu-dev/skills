@@ -28,9 +28,10 @@ one derived from `VAULT_MASTER_KEY`. Each has its own nonce.
 
 - Seal again on every write. Never reuse a nonce or a data key, and never update one of the four
   binary fields alone.
-- `key_version` is stored, but there is only version 1, and `open` does not look at it. Rotating the
-  master key means opening and sealing every document with both keys at hand. It is not built, and
-  needs a spec.
+- `key_version` is stored, but there is only version 1, and `open` does not look at it. Keeping the
+  documents through a change of the master key means opening and sealing each with both keys at
+  hand. It is not built, and needs a spec. Without it, a new key makes them useless:
+  `rotate-secret`.
 - What is inside is JSON (`VaultPlaintext`). Old documents lack newer fields: read them as optional,
   as `refresh_token` is.
 - Do not log a `VaultCryptoError` together with anything from the document.

@@ -54,6 +54,7 @@ for the reason you expect.
 | A page or component                                      | `change-ui`             |
 | An environment variable                                  | `add-configuration`     |
 | Packages and versions                                    | `update-dependencies`   |
+| A workflow, or a script it runs                          | `change-workflow`       |
 | A bug                                                    | `fix-bug`               |
 | Structure only                                           | `refactor`              |
 
@@ -84,7 +85,7 @@ three times: hand back.
 ## 8. Open the PR (`release-manager`) and watch CI (`ci-investigator`)
 
 Check the definition of done, then load `bump-version` and `open-pull-request`, and `fix-ci` for a
-red check. Push fixes to the same branch.
+red check. Push fixes to the same branch. When a review arrives, `address-review`.
 
 ## 9. Report
 

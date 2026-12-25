@@ -66,11 +66,28 @@ Every path that authorizes a client or issues something for a student checks all
 | ------------------------------------------------- | --------------------------------------------------------------------------------- |
 | The client is suspended                           | Authorize, consent, device approval, `authenticateClientForToken`, `requireScope` |
 | The client is testing: owner and `client_testers` | Authorize, consent, device approval                                               |
-| The user is deleted (`deleted_at` is set)         | Sign-in, every grant, userinfo, `requireScope`, `getAcademySession`               |
+| The user is deleted (`deleted_at` is set)         | Sign-in, every grant, userinfo, `requireScope`                                    |
 | The redirect URI is registered, compared exactly  | Authorize and consent, and against the code in the exchange                       |
 | Consent still holds for this scope                | `requireScope` on each call                                                       |
 
-A new path needs the same list.
+A new path needs the same list. `getAcademySession` is not a gate: it looks for the user only when
+it renews the session, so its caller has to have checked.
+
+## The life of an app
+
+| `publishing_status`  | Who can sign in to it                         | How it gets there                                                                      |
+| -------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `testing`            | The owner and the testers                     | Every new app. A rejected request. An admin reinstates it, unless they pick production |
+| `pending_production` | The same                                      | The owner asks for production, with a justification                                    |
+| `production`         | Every student                                 | An admin approves the request, or reinstates it to this                                |
+| `suspended`          | Nobody. New tokens and data calls are refused | An admin suspends it, with a reason                                                    |
+
+- An owner can never move an app to production, and `delegated_allowed` is set only by the admin's
+  decision on a request: a rejection clears it, a suspension leaves it.
+- The owner decides about the redirect URIs, the testers, the secret and the device flow.
+- Each decision sends the owner a mail.
+- A new state, or a new way into one, has to be added to every gate above, to the portal and to the
+  admin page.
 
 ## State that lives in the process
 

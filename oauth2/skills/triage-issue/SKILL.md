@@ -25,8 +25,7 @@ add detail to the issue.
 - Open the code it is about on `origin/main`, and reproduce what it describes (`run-locally`).
 - Check `git log -S '<name>' origin/main` for a later change that settled it.
 - Check the spec for the area, and `.agents/pesudev-skills/oauth2/docs/settled-questions.md`.
-- An app that cannot sign in is often misconfigured. Ask for its exact request, without the secret
-  and the code, and read our answer: most errors name the problem.
+- An app that cannot sign in is often misconfigured: `connect-app` has the errors and their causes.
 
 If the premise is false, the work is done, or the idea was rejected: **stop**. Report what the issue
 says, what `main` does and how you checked. Do not turn the issue into something else to do.
@@ -46,7 +45,10 @@ says, what `main` does and how you checked. Do not turn the issue into something
 | A field, an index, old documents        |                                                    | `change-data-model`                                 |
 | A setting                               |                                                    | `add-configuration`                                 |
 | Packages, Node, images                  |                                                    | `update-dependencies`                               |
-| A workflow or a failing check           |                                                    | `fix-ci`                                            |
+| A failing check                         |                                                    | `fix-ci`                                            |
+| A workflow, a new check                 | "CI should ..."                                    | `change-workflow`                                   |
+| One app, or how to use the server       | "my app gets ...", "how do I ..."                  | `connect-app`                                       |
+| A secret that leaked or is due          |                                                    | `rotate-secret`                                     |
 | Docs                                    |                                                    | `update-docs`                                       |
 | A new flow, scope family or role        | Nothing in the specs covers it                     | `write-spec`, before any code                       |
 

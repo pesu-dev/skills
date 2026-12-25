@@ -49,12 +49,13 @@ git diff --stat pnpm-lock.yaml       # only what you meant to change
 ## Versions of tools
 
 - **Node** is in `Dockerfile`, every job of `.github/workflows/ci_checks.yml`,
-  `.github/workflows/copilot-setup-steps.yml` and `.github/CONTRIBUTING.md`. `@types/node` follows
-  it.
+  `.github/workflows/copilot-setup-steps.yml` and `.github/CONTRIBUTING.md`. `@types/node` is
+  still on 22: raise it in the same pull request.
 - **pnpm** is `packageManager` in `package.json`.
 - **MongoDB** is `mongo:7` in `docker-compose.yml`, `tests/integration/setup.ts` and CI. All three
   change together, and only when the clusters do.
-- **Actions** in workflows are pinned to a version. Changing one is a change to CI: ask first.
+- **Actions** in workflows are pinned to a version. Changing one is a change to CI:
+  `change-workflow`.
 - `.agents/pesudev-skills` updates itself (`.agents/pesudev-skills/oauth2/docs/ci-cd.md`).
 
 ## Verify

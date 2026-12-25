@@ -20,9 +20,10 @@ work, privately.
 
 **Credentials**
 
-- The password is used in three places: sign-in, sealing it after a delegated consent, and
-  `src/lib/academy/session.ts`. It is never returned, logged, put in a cookie or passed to an app,
-  and token exchange does not return it or the refresh token either.
+- The password is used in four places: sign-in, sealing it after a delegated consent, the settings
+  route when the student gives a new one, and `src/lib/academy/session.ts`. It is never returned,
+  logged, put in a cookie or passed to an app, and token exchange does not return it or the refresh
+  token either.
 - An identity-only sign-in leaves no `vault` document.
 - Use `seal` and `open` from `src/lib/crypto/envelope.ts`. Do not write other cryptography.
 - Compare secrets with `crypto.timingSafeEqual` or `verifyClientSecret`, never `===`.
@@ -80,4 +81,4 @@ are in this repository.
 - Redact `sub`, names, PRNs, tokens and cluster hosts in anything you quote or upload. A screenshot
   shows invented values.
 - A secret that was committed or pasted is no longer secret, even after a force-push. Tell a
-  maintainer at once.
+  maintainer at once, and load `rotate-secret`.

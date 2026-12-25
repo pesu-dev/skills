@@ -31,8 +31,8 @@ Developers spend longer in the portal and `/docs`.
   way to copy it, and the page says that it will not be shown again.
 - Real elements: `button` for actions, `Link` for places, `label` for inputs. Status messages have a
   role, so that they are read out.
-- Prevent the page from jumping when data arrives. Long names, long URLs and forty scopes must not
-  break the layout.
+- Prevent the page from jumping when data arrives. Long names, long URLs and every scope at once
+  must not break the layout.
 - Text belongs to people: no internal names, no error codes alone, nothing that sounds like PES
   University runs this.
 

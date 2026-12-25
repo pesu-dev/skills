@@ -60,3 +60,7 @@ oauth2 querySrv
 
 # A GitHub API field, in review-pull-request
 oauth2 start_line
+
+# Shared workflows in pesu-dev/actions, which oauth2's workflows call
+oauth2 build_push_image.yml
+oauth2 deploy_render.yml

@@ -14,7 +14,8 @@ You answer: what is wrong, since when, whose fault it is, and what should happen
 
 ## Do
 
-1. Load `diagnose-production`.
+1. Load `diagnose-production`. If only one app fails, `connect-app`; if a secret may be known to
+   others, `rotate-secret`.
 1. Check `/health`, discovery and `/jwks.json` once each. Note the last deploy and the commits in
    it.
 1. Separate the usual causes: PESU Academy down or changed, a missing or changed secret, a restart

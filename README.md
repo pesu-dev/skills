@@ -37,7 +37,7 @@ fit.
 of its own: nine short reference docs that point to the project's, ten roles and 29 skills.
 
 **`oauth2/`** shows it for a TypeScript project whose default branch is `main`: eleven reference
-docs, ten roles and 32 skills. Its `scripts/sync_agents.mjs` and
+docs, ten roles and 36 skills. Its `scripts/sync_agents.mjs` and
 `.github/scripts/check_skills_merge.mjs` do in Node what the other two do in Python.
 
 ## How a project repo uses this
@@ -249,8 +249,8 @@ is deployed). Forks are not accepted; pushing a branch needs write access, which
 grant on request on PESU Discord.
 
 Once it merges, a pull request bumps the submodule in the projects it concerns. A workflow here
-(`.github/workflows/notify_<project>.yaml`) has it opened within minutes, and it merges itself once
-the project's CI passes:
+(`.github/workflows/notify_<project>.yaml`, with an underscore for `ask-pesu`) has it opened within
+minutes, and it merges itself once the project's CI passes:
 
 | The merge changes | Pull request in                 |
 | ----------------- | ------------------------------- |

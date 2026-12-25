@@ -44,5 +44,6 @@ ask for a re-run, or run `gh run rerun <run-id> --repo pesu-dev/oauth2 --failed`
 
 Edit a workflow, a threshold, the ESLint settings or `scripts/check_version_bump.mjs` to get past a
 failure, retry a flaky test until it passes, use `--no-verify`, or start a deploy to "see if it
-works". If the check itself is wrong, say so and leave it to a maintainer. After three attempts at
+works". If the check itself is wrong, say so and leave it to a maintainer. If they want it changed,
+`change-workflow`. After three attempts at
 one failure, stop and report the log lines.

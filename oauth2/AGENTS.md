@@ -170,9 +170,13 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `review-pull-request`   | Reviewing or re-reviewing a contributor's PR for a maintainer, on GitHub                      |
 | `security-review`       | Any change to a flow, a route, stored data, logging, configuration, dependencies or workflows |
 | `open-pull-request`     | Committing, pushing the branch and opening the PR                                             |
+| `address-review`        | Your PR has comments: decide, change, answer                                                  |
 | `fix-ci`                | A GitHub Actions check failed                                                                 |
+| `change-workflow`       | Editing a workflow or a script it runs, or adding a check                                     |
 | `prepare-release`       | A maintainer is about to promote staging to production, or has just done it                   |
 | `diagnose-production`   | Staging or production misbehaves                                                              |
+| `connect-app`           | An app developer has a question, or one app cannot sign in or get data                        |
+| `rotate-secret`         | A secret or key may be known to others, or has to be replaced                                 |
 
 ## Roles
 

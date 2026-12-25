@@ -55,10 +55,12 @@ shown on our page, `mode`, and unknown scopes dropped.
 
 ## 4. Signing keys
 
-`/jwks.json` publishes one key. Apps keep it for a while, so replacing it signs out everybody whose
-app has the old one. A rotation has to publish both keys first, then sign with the new one, and
-remove the old one after the longest token has expired. That is not built: treat it as a feature
-with a spec, and never change the key or `TOKEN_SIGNING_KEY_ID` on the side.
+`/jwks.json` publishes one key, and this server checks access tokens with the same one. So replacing
+it ends every token that is out, and apps recover only through a refresh or a new sign-in. A
+rotation that nobody notices has to publish both keys first, then sign with the new one, and remove
+the old one after the longest token has expired. That is not built: treat it as a feature with a
+spec, and never change the key or `TOKEN_SIGNING_KEY_ID` on the side. After a leak, `rotate-secret`
+has what to do with what there is.
 
 ## 5. Prove it
 
@@ -67,6 +69,6 @@ with a spec, and never change the key or `TOKEN_SIGNING_KEY_ID` on the side.
 - `run-locally`'s script for `code` and `device`, unchanged: it is what an existing app does. If a
   step has to change, that is a breaking change.
 - With a real OpenID Connect library, if the change touches discovery, the ID token or client
-  authentication. Say which one, and its version.
+  authentication: `connect-app` has a small app for that. Say which library, and its version.
 
 Then `security-review`, always.
