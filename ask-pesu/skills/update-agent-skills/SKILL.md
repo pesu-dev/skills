@@ -82,7 +82,8 @@ approves it there. Nobody reviews it again here.
 
 ## 5. See it arrive
 
-Update agent skills opens a pull request here within minutes, and merges it once the checks pass:
+When the merge changed `ask-pesu/` or `common/`, Update agent skills opens a pull request here within
+minutes, and merges it once the checks pass. No other change there opens one.
 
 ```bash
 gh pr list --repo pesu-dev/ask-pesu --head chore/bump-agent-skills --state all --limit 3

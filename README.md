@@ -215,18 +215,16 @@ example): agents would have two competing skills for the same task.
    pull requests. Workflows that require a version bump need an exception for `dependabot[bot]`.
 
 1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
-   copy `auth`'s `.github/workflows/update_skills.yml` to the project's default branch, the only one
-   it can be started on, and add a workflow here like `.github/workflows/notify_auth.yaml` for
-   `common/` and the project's folder. `ask-pesu` has a copy without a version bump and with several
-   CI workflows. Take the step that picks the commit from `ask-pesu`'s: it follows only `common/` and
-   the project's folder, so a change to another project does not hold up the pull request. In the
-   copy, replace `dev` if the default branch has another name, and remove what it does with
+   copy `ask-pesu`'s `.github/workflows/update_skills.yaml` to the project's default branch, the only
+   one it can be started on, and add a workflow here like `.github/workflows/notify_ask_pesu.yaml`
+   for `common/` and the project's folder. In the copy, set `PROJECT` to the project's folder,
+   replace `dev` if the default branch has another name, and remove what it does with
    `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
    (below). A version check then needs the same exception for `pesu-dev-gh-app[bot]`.
 
    The workflow also merges its pull request once the project's CI passes. For that, copy
-   `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the name of
-   the project's CI workflow in the `workflow_run` trigger. The branch needs a ruleset with required
+   `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the names of
+   the project's CI workflows in the `workflow_run` trigger. The branch needs a ruleset with required
    checks and the app on its bypass list: without required checks, it never merges. To leave the
    merge to a maintainer instead, remove the `workflow_run` trigger, the merge step and the call to
    the script.
@@ -235,8 +233,9 @@ example): agents would have two competing skills for the same task.
 
 1. Optional, if the project has roles: generate Copilot wrappers for them as described in
    [Roles as Copilot custom agents](#roles-as-copilot-custom-agents), copying `auth`'s
-   `scripts/sync_agents.py`, its `sync-agents` pre-commit hook, `submodules: true` on the
-   checkout of the CI job that runs the hooks, and `.github/workflows/copilot-setup-steps.yml`.
+   `scripts/sync_agents.py` (its `ROLES_PATH` names the project's folder), its `sync-agents`
+   pre-commit hook, `submodules: true` on the checkout of the CI job that runs the hooks, and
+   `.github/workflows/copilot-setup-steps.yml`.
 
 ## Cloning a project
 
