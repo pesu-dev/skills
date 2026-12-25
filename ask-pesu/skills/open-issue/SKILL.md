@@ -77,8 +77,8 @@ Every layout ends with this. Put the issue's own number in once it exists:
 ## How to contribute
 
 - Comment on this issue to say you're taking it, so two people don't build the same thing.
-- Read [`CONTRIBUTING.md`](https://github.com/pesu-dev/ask-pesu/blob/dev/.github/CONTRIBUTING.md) first. It covers getting write access, setting up with `uv`, the environment variables, and the rules for shared files.
-- Branch from `dev`, push the branch to this repository (forks are not accepted), and open the PR against **`dev`** with a [Conventional Commit](https://www.conventionalcommits.org/) title and `Closes #<this issue>` in the description.
+- Read [`CONTRIBUTING.md`](https://github.com/pesu-dev/ask-pesu/blob/dev/.github/CONTRIBUTING.md) first. It covers getting write access to push your branch here (forks are not accepted), setting up with `uv`, the environment variables, and the rules for shared files.
+- Branch from `dev`, push the branch to this repository, and open the PR against **`dev`** with a [Conventional Commit](https://www.conventionalcommits.org/) title and `Closes #<this issue>` in the description.
 - `uv run pre-commit run --all-files` and `uv run python scripts/check_duplication.py` must pass. For frontend changes, `npm run typecheck` and `npm test` in `services/api/frontend/` must pass too.
 - Update `docs/` and code comments in the same PR as the behaviour they describe, following the [comment rules](https://github.com/pesu-dev/ask-pesu/blob/dev/.github/CONTRIBUTING.md#comments-and-documentation).
 - Never commit `.env`, and never paste a key, token or Reddit secret into an issue, a PR or a screenshot. Contributors are given a **read-only** key to `ask-pesu-prod`; if your change has to write to Qdrant, ask a maintainer for a read-write key to `ask-pesu-dev`.
