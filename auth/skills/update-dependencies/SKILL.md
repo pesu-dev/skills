@@ -56,6 +56,9 @@ Known sensitive points when upgrading:
   regressions.
 - **pydantic:** strict mode, alias behaviour, wrap validators (`app/models/upstream.py`) and error
   message text (the 400 message is built from it and some tests assert it).
+- **FastAPI and pydantic** generate the schema, so an upgrade of either can fail the
+  `export-openapi` hook. Run `uv run python scripts/export_openapi.py` and read the diff of
+  `openapi.json` before committing it: a changed type or `required` is a contract change.
 - **httpx2:** client lifecycle, multipart encoding (`files=`), redirect defaults and exception types.
   Run the live tests once after upgrading it.
 - **ruff:** pre-commit runs it from `uv.lock` (`uv run --frozen ruff`), so upgrading the `ruff` dev

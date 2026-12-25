@@ -93,6 +93,8 @@ Never label by a raw path parameter value.
 - README: add a row to the endpoints table in "How to use the PESUAuth API" and a `### /foo` section
   (parameters, responses table, response object), in the same style as `/health` and `/metrics`.
   The API Explorer and Swagger UI are built from `/openapi.json`, so they need no change.
+- `openapi.json`: regenerate it with `uv run python scripts/export_openapi.py` and check that its
+  diff adds only the new route and its models.
 - If the endpoint should be benchmarkable, add it to the `--route` choices in
   `scripts/benchmark/benchmark_requests.py`. `make_request` in `scripts/benchmark/util.py` already
   sends a GET for any route other than `authenticate`; a new POST route needs its own branch there.

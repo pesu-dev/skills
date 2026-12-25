@@ -73,3 +73,6 @@ every error, every error example in `app/docs/`, and the README's "Errors" secti
 - Route-level tests through `TestClient` for the 400 body and message.
 - `uv run pytest tests/unit/test_openapi_docs.py tests/unit/test_openapi_contract.py -q` for the
   examples and the schema.
+- `uv run python scripts/export_openapi.py` regenerates `openapi.json`; commit it. Its diff is what
+  callers will see change, so read it for a type, a `required` or a default you did not mean to
+  touch.

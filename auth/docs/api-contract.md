@@ -138,6 +138,11 @@ both limits; only the log's `detail` says which one was reached.
 - `tests/unit/test_docs.py` and `test_the_metrics_doc_describes_every_family`: the README's "Errors"
   table, the error table in `docs/architecture.md`, the configuration table in `docs/development.md`
   and the metric rows in `docs/metrics.md` list everything the code has.
+- `openapi.json`, a committed copy of the schema with `0.0.0` in place of the version, shows a
+  contract change in the PR's diff. The `export-openapi` hook and
+  `test_the_committed_schema_is_current` fail when it is out of date;
+  `uv run python scripts/export_openapi.py` regenerates it. Read its diff: a line you did not mean to
+  change is a contract change you did not mean to make.
 
 So a new route needs an `ApiDocs` module in `app/docs/`, exported from `app/docs/__init__.py`, passed
 as `responses=` (and `openapi_extra=` for request examples), plus `tags=[...]` and a docstring. See

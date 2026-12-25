@@ -104,3 +104,5 @@ error does. When it replaces a pydantic `ValidationError` from PESU's response, 
   returned, and `errors_total{type="NewError"}` with a fresh collector.
 - `uv run pytest tests/unit/test_error_codes.py tests/unit/test_openapi_docs.py tests/unit/test_openapi_contract.py tests/unit/test_docs.py -q`
   and `uv run --all-groups mypy`, which rejects a code that is not in `ErrorCode`.
+- `uv run python scripts/export_openapi.py`, and commit `openapi.json`: the new example and the new
+  code, which the schema lists, both change it.
