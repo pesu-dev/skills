@@ -195,32 +195,15 @@ example): agents would have two competing skills for the same task.
    git add .gitmodules .agents AGENTS.md .claude/skills
    ```
 
-1. Still in the project repo, add `.github/dependabot.yml`, so updates to this repo arrive as pull
-   requests that bump the submodule:
+1. Set up the updates, so that a change here arrives in the project as a pull request within minutes:
 
-   ```yaml
-   version: 2
-   updates:
-     - package-ecosystem: gitsubmodule
-       directory: /
-       schedule:
-         interval: daily
-       # Without this, GitHub holds every new commit back for 3 days
-       cooldown:
-         default-days: 0
-       target-branch: dev
-   ```
-
-   Dependabot pushes its branches to the project repo itself, so the PR origin check accepts its
-   pull requests. Workflows that require a version bump need an exception for `dependabot[bot]`.
-
-1. Optional, to get the pull request minutes after a merge instead of at Dependabot's next check:
-   copy `ask-pesu`'s `.github/workflows/update_skills.yaml` to the project's default branch, the only
-   one it can be started on, and add a workflow here like `.github/workflows/notify_ask_pesu.yaml`
-   for `common/` and the project's folder. In the copy, set `PROJECT` to the project's folder,
-   replace `dev` if the default branch has another name, and remove what it does with
-   `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
-   (below). A version check then needs the same exception for `pesu-dev-gh-app[bot]`.
+   - In the project repo, copy `ask-pesu`'s `.github/workflows/update_skills.yaml` to the default
+     branch, the only one it can be started on. In the copy, set `PROJECT` to the project's folder,
+     replace `dev` if the default branch has another name, and remove what it does with
+     `scripts/sync_agents.py` and `.github/agents/` unless the project generates Copilot wrappers
+     (below). Workflows that require a version bump need an exception for `pesu-dev-gh-app[bot]`.
+   - Here, add a workflow like `.github/workflows/notify_ask_pesu.yaml` for `common/` and the
+     project's folder, and add the project to the matrix in `.github/workflows/notify_daily.yaml`.
 
    The workflow also merges its pull request once the project's CI passes. For that, copy
    `.github/scripts/check_skills_merge.py` too (its `BASE` names the branch), and put the names of
@@ -270,8 +253,8 @@ minutes, and it merges itself once the project's CI passes:
 | `ask-pesu/`       | `ask-pesu`            |
 | Anything else     | None                  |
 
-Dependabot also checks daily in each project, and proposes the newest commit here whatever it
-changed. When that is only another project's folder, its pull request can be left alone.
+Another workflow here (`.github/workflows/notify_daily.yaml`) starts the same update in every project
+once a day, in case one was missed or failed. It does nothing in a project that is up to date.
 
 To try an unmerged change inside a project, run
 `git -C .agents/pesudev-skills fetch origin <branch>` and then
@@ -282,10 +265,9 @@ requires an approval from an owner of the folder (`.github/CODEOWNERS`).
 
 If your change adds or removes a role or edits a role's frontmatter (`name`, `description`,
 `tools`), every project that generates Copilot custom agents has to regenerate them. The Update
-agent skills workflow of `auth` and `ask-pesu` does that in its pull request. Dependabot cannot, so
-its pull request fails the `sync-agents` check: in a project without that workflow, follow up with a
-pull request from a branch of that project that bumps the submodule and regenerates the agents.
-Section 6 of `auth/skills/update-agent-skills/SKILL.md` has the steps. Changes to a role's body need
+agent skills workflow of `auth` and `ask-pesu` does that in its pull request. When bumping the
+submodule by hand, regenerate them too: section 6 of `auth/skills/update-agent-skills/SKILL.md` has
+the steps. Changes to a role's body need
 nothing: the wrappers only point at it.
 
 ## Checks

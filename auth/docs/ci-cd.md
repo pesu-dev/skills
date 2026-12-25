@@ -42,38 +42,32 @@ The other workflows:
 | ----------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Assignment Check (`assignment_check.yml`)       | PRs opened, edited, reopened or pushed to; the merge queue      | Job *Assigned to issue*: asks GitHub which issues the PR closes (`Closes #N`, `Fixes #N` or `Resolves #N` in its description, or a link under Development in its sidebar) and fails if there are none or the PR's author is not assigned to each. Maintainers (`admin` and `maintain` roles) and bots, Dependabot and Copilot's cloud agent included, are exempt, and merge-queue runs pass at once. A workflow of its own, so editing a description re-runs only this. Required, with *Greenlight - CI checks*, by the `repo rules` ruleset on `dev` and `main` |
 | Copilot Setup Steps (`copilot-setup-steps.yml`) | pushes and PRs that change it, manual dispatch                  | The environment GitHub Copilot's cloud agent starts in: checkout with the submodule, Python 3.14, `astral-sh/setup-uv`, `uv sync --locked --all-groups`, `contents: read`. No `TEST_*` secrets                                                                                                                                                                                                                                                                                                                                                                   |
-| Update agent skills (`update_skills.yml`)       | pesu-dev/skills' event; CI passing on its PR; manual on `dev`   | Moves the submodule to pesu-dev/skills' latest `main`, regenerates `.github/agents/`, and opens a pull request from `chore/bump-agent-skills`, or updates the open one. Once CI Checks pass on it, runs again and merges it. pesu-dev/skills sends the event when a merge there changes `auth/`. See "Submodule bumps"                                                                                                                                                                                                                                           |
+| Update agent skills (`update_skills.yml`)       | pesu-dev/skills' event; CI passing on its PR; manual on `dev`   | Moves the submodule to the last commit on pesu-dev/skills' `main` that changed `common/` or `auth/`, regenerates `.github/agents/`, and opens a pull request from `chore/bump-agent-skills`, or updates the open one. Once CI Checks pass on it, runs again and merges it. pesu-dev/skills sends the event when a merge there changes `common/` or `auth/`, and once a day. See "Submodule bumps"                                                                                                                                                                |
 | Deploy to Staging (`deploy_staging.yml`)        | after CI Checks succeeds on a push to `dev`, or manual on `dev` | Skips if `dev` moved past the validated commit; otherwise deploys that commit to Render staging (`pesu-dev/actions` `deploy_render.yml`) and waits for it to go live                                                                                                                                                                                                                                                                                                                                                                                             |
 | Deploy to Production (`deploy_prod.yml`)        | manual, on `dev` only                                           | Checks, approval in the `promote-gate` environment, deploy with automatic rollback, release, then `main` fast-forwarded. See "Deployment flow"                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Submodule bumps
 
-A pesu-dev/skills change reaches `dev` through a pull request here. Three things can open it:
+A pesu-dev/skills change to `common/` or `auth/` reaches `dev` through a pull request here. A change
+to another project's folder opens none: the next update brings it along. Two things can open it:
 
 1. **Update agent skills**, within minutes of the merge there. pesu-dev/skills' Notify auth workflow
    starts it, and a maintainer can too:
-   `gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`. There is one such pull
-   request at a time: a newer commit updates it, replacing whatever was pushed to its branch, so
-   never push there. Its author is the release app, `pesu-dev-gh-app[bot]`, and it merges itself
-   (below).
-1. **Dependabot** (`.github/dependabot.yml`), from its check each weekday, for anything the workflow
-   missed. `cooldown` is 0 there because GitHub otherwise holds a new commit back for 3 days. A
-   maintainer merges these. While the workflow's pull request is open, Dependabot may open a second
-   one with the same update. Get the workflow's merged, and Dependabot closes its own once `dev` has
-   the commit. If Dependabot's was merged first, start the workflow again: it rebuilds its pull
-   request if there is a newer commit, and otherwise says there is nothing to do, and the pull
-   request can be closed.
-1. **Anyone, by hand**, if neither did: `update-agent-skills`, section 6.
+   `gh workflow run update_skills.yml --repo pesu-dev/auth --ref dev`. Its Daily update check starts
+   it once a day as well, in case a run was missed or failed: that opens, updates or merges the pull
+   request, whichever is due. There is one such pull request at a time: a newer commit updates it,
+   replacing whatever was pushed to its branch, so never push there. Its author is the release app,
+   `pesu-dev-gh-app[bot]`, and it merges itself (below).
+1. **Anyone, by hand**, if the workflow fails: `update-agent-skills`, section 6.
 
-The first two need no version bump: they change only `.agents/` and `.github/`, which no image is
-built from, and the Version check exempts these two bots when they touch nothing else, on the PR, in
-the merge queue and on the push to `dev`. *Assigned to issue* exempts them as bots. A pull request
-opened by hand bumps the version like any other.
+The workflow's needs no version bump: it changes only `.agents/` and `.github/`, which no image is
+built from, and the Version check exempts the app when it touches nothing else, on the PR, in the
+merge queue and on the push to `dev`. *Assigned to issue* exempts it as a bot. A pull request opened
+by hand bumps the version like any other.
 
 If the bump adds or removes a role or changes a role's frontmatter, `.github/agents/` has to be
-regenerated or `sync-agents` fails. Update agent skills does it. Dependabot cannot, so start the
-workflow, whose pull request replaces Dependabot's. A bump that only changes role bodies, skills or
-docs passes as is.
+regenerated or `sync-agents` fails. Update agent skills does it. A bump that only changes role
+bodies, skills or docs passes as is.
 
 Update agent skills runs again when CI Checks pass on the pull request it opened, and merges it as
 the release app, whose place on the ruleset's bypass list skips the approval and the merge queue.
@@ -87,9 +81,9 @@ stays open.
 - **CI passed, but it is still open:** the latest Update agent skills run says why. A maintainer
   starts the workflow again to retry, or merges it like any other pull request.
 - **To hold one:** a maintainer converts it to a draft and, once it is ready again, starts the
-  workflow.
-- **To undo one that merged:** revert the change in pesu-dev/skills. A revert here lasts only until
-  the next change there.
+  workflow. Closing it does not hold it: the daily check opens it again.
+- **To undo one that merged:** revert the change in pesu-dev/skills. A revert here lasts a day at
+  most, until the daily check.
 
 ## Deployment flow
 

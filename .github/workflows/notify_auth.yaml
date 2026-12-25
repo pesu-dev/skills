@@ -2,7 +2,7 @@ name: Notify auth
 
 # pesu-dev/auth mounts this repository as a submodule and uses auth/ and the shared common/ from it. When a merge
 # changes either, this starts the Update agent skills workflow there, which opens the pull request that moves the
-# submodule, and merges it once CI passes. If it does not run, Dependabot opens one at its next weekday check instead.
+# submodule, and merges it once CI passes. If it does not run, the daily update check (notify_daily.yaml) starts it instead.
 on:
   push:
     branches: [ main ]
