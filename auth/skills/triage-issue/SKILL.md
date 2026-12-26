@@ -74,14 +74,25 @@ Observable, testable statements, each of which will become a test:
 - [ ] /metrics?fmt=json includes "fooTotal", counted once per ...
 ```
 
-## 5. Labels (suggest, do not apply unless you are a maintainer)
+## 5. Labels and the board (suggest, do not apply unless you are a maintainer)
 
 From `.github/CONTRIBUTING.md`: `bug`, `enhancement`, `documentation`, `question`, `tests and ci/cd`,
-`authentication`, `pesuacademy`, `student profile`, `api`, `good first issue`, `help wanted`. Only
-labels that exist can be applied (`gh label list --repo pesu-dev/auth`).
+`authentication`, `pesuacademy`, `student profile`, `good first issue`, `help wanted`, and on every
+issue exactly one of `frontend` (the API Explorer page) and `api` (everything else). Only labels
+that exist can be applied (`gh label list --repo pesu-dev/auth`).
+
+Every issue is also on the organisation's project board, PESU Dev Megaboard. Check both, and say
+what is missing (`open-issue`, section 7, has the command that adds an issue):
+
+```bash
+gh issue view <n> --repo pesu-dev/auth --json labels,projectItems
+```
+
+No project items can also mean that the token lacks the `project` scope (`gh auth status` lists its
+scopes). Then say that you could not check the board, not that the issue is missing from it.
 
 ## Output
 
 Problem statement, type, breaking yes/no, reproduction (or why not), acceptance criteria, suggested
-labels, and the next skill to load; or, for an issue that is already done, the evidence and the
-draft closing comment.
+labels, whether the issue is on the board, and the next skill to load; or, for an issue that is
+already done, the evidence and the draft closing comment.

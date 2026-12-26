@@ -17,6 +17,9 @@ where the two disagree.
   `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`.
 - Fill in the repository's `.github/PULL_REQUEST_TEMPLATE.md` rather than writing a free-form
   description.
+- Every new issue, in any repository, goes on the organisation's project board,
+  [PESU Dev Megaboard](https://github.com/orgs/pesu-dev/projects/4). Check that it is there after
+  creating it, and add it if it is not.
 - Reviewers come from `.github/CODEOWNERS`. Do not edit it to route around a review.
 
 ## Tooling

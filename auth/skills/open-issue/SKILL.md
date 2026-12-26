@@ -1,6 +1,6 @@
 ---
 name: open-issue
-description: Write a pesu-auth GitHub issue in the layout the repository's issues already use - a beginner issue with a step-by-step guide, a contributor feature issue, a proposal for discussion or a maintainer follow-up - with the fixed callouts, closing steps and labels, or rewrite an existing issue that has gone out of date. Use whenever you are asked to raise, open, file, draft or update an issue in pesu-dev/auth. Creates or edits an issue only when the human asks; never assigns, closes or locks one.
+description: Write a pesu-auth GitHub issue in the layout the repository's issues already use - a beginner issue with a step-by-step guide, a contributor feature issue, a proposal for discussion or a maintainer follow-up - with the fixed callouts, closing steps, labels and project board, or rewrite an existing issue that has gone out of date. Use whenever you are asked to raise, open, file, draft or update an issue in pesu-dev/auth. Creates or edits an issue only when the human asks; never assigns, closes or locks one.
 ---
 
 # Writing an issue for pesu-auth
@@ -13,11 +13,11 @@ PR that closes it.
 
 ## What you may do
 
-| Action                                                                                      | When                                                |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Search issues and PRs, read the code, draft the issue and show it                           | Always                                              |
-| Create the issue, edit an existing issue's body, add labels or dependencies                 | Only when the human asks in this session            |
-| Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers | Never. Tell the human what is left for a maintainer |
+| Action                                                                                                      | When                                                |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Search issues and PRs, read the code, draft the issue and show it                                           | Always                                              |
+| Create the issue and put it on the project board, edit an existing issue's body, add labels or dependencies | Only when the human asks in this session            |
+| Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers                 | Never. Tell the human what is left for a maintainer |
 
 An agent working autonomously (`.agents/pesudev-skills/auth/docs/autonomous-workflow.md`) does not
 create issues: it lists what it found under "Open items" in its report, and in the PR's Additional
@@ -57,6 +57,8 @@ git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
 | Proposal  | An idea that needs a maintainer's decision before anyone implements it          | #198, #199             | `enhancement`, `question`, and the area if one fits    |
 | Follow-up | A maintainer's follow-up from a review or a release, not meant for first-timers | #273, #257             | the type, and the area if one fits                     |
 
+Every issue also gets `frontend` or `api` (section 5).
+
 The forms in `.github/ISSUE_TEMPLATE/` are for people reporting a bug or asking for a feature from
 outside the project. An issue written for a maintainer uses one of these layouts instead.
 
@@ -77,29 +79,34 @@ ones that apply.
    ```markdown
    > ⚠️ **Who can take this issue**
    >
-   > - **Anyone.** This change can be tested fully offline. If you have PESU credentials, run the live tests too; if you don't, say so in your PR; CI runs them on every pull request.
+   > - **PES University students only.** This change can be tested fully offline. Run the live tests too if you can, with your own PESU credentials in `.env`; if you didn't, say so in your PR. CI runs them on every pull request.
    > - **Wait until you're assigned.** Comment to ask for the issue, then wait for a maintainer to assign it to you before writing any code. PRs for unassigned issues are closed without review.
    ```
 
-   Swap the first bullet for the case at hand:
+   Every issue is for PES University students, even when the change can be tested offline. Older
+   issues still say "Anyone"; do not copy that. Swap the rest of the first bullet for the case at
+   hand:
 
-   - Docs only: "**Anyone.** This change can be tested fully offline. Nothing in `app/` changes, so
-     you don't need PESU credentials."
+   - Docs only: "**PES University students only.** This change can be tested fully offline. Nothing
+     in `app/` changes, so you don't need to run the live tests."
    - Needs a real account: "**PES University students only.** This change sits in the login path
      and has to be tested end to end against PESU Academy with real PESU credentials, which only PES
      University students have."
-   - Needs a real profile value (#227): "**Anyone, for the code.**", then a second bullet saying
-     which value has to come from a real profile, and how to get it without sharing personal data.
+   - Needs a real profile value (#227): "**PES University students only.** The code and the tests
+     work fully offline with synthetic profiles.", then a second bullet saying which value has to
+     come from a real profile, and how to get it without sharing personal data.
 
    Add "**Wait for #N to be merged.**" or "**Do #N first.**", with the reason, when the issue
    builds on another.
 
-   Feature and follow-up issues use one paragraph instead, and only when real credentials are
-   needed:
+   Feature and follow-up issues use one paragraph instead. When real credentials are needed:
 
    ```markdown
    > ⚠️ **PES University students only.** This change sits in the login path and has to be tested end to end against PESU Academy with real PESU credentials (see "Tests that need credentials" in `docs/testing.md`). Run the whole suite with your credentials in `.env` and paste the summary line into your PR. Every run makes real logins to PESU Academy, so run it when you need it, not in a loop.
    ```
+
+   When they are not: "**PES University students only.** This change can be tested fully offline. CI
+   runs the live tests on your PR."
 
    Older issues point to "Tests that need credentials" in `CONTRIBUTING.md`; that section is now
    in `docs/testing.md`.
@@ -191,19 +198,23 @@ proposal has no How to contribute section: nobody is assigned until a maintainer
 `## Summary` (what is wrong now, and where it came from: "raised in review on #N"),
 `## Why` if the summary does not already say, `## Proposed change` (or `## Proposed behavior`),
 `## Things to settle`, `## Docs and tests` (or `## Acceptance criteria`) and `## Related`. Add the
-⚠️ paragraph when it needs real credentials, and the Feature layout's How to contribute section if
-a contributor may take it.
+⚠️ paragraph and the Feature layout's How to contribute section if a contributor may take it.
 
 ## 5. Labels
 
 Use only labels that exist (`gh label list --repo pesu-dev/auth`); "GitHub Labels" in
 `.github/CONTRIBUTING.md` explains most of them.
 
-| Kind         | Labels                                                                       |
-| ------------ | ---------------------------------------------------------------------------- |
-| Type         | `bug`, `enhancement`, `documentation`, `question`                            |
-| Area         | `api`, `pesuacademy`, `authentication`, `student profile`, `tests and ci/cd` |
-| Contribution | `good first issue` (beginner issues), `help wanted`                          |
+| Kind         | Labels                                                                |
+| ------------ | --------------------------------------------------------------------- |
+| Side         | `frontend` or `api`: exactly one, on every issue                      |
+| Type         | `bug`, `enhancement`, `documentation`, `question`                     |
+| Area         | `pesuacademy`, `authentication`, `student profile`, `tests and ci/cd` |
+| Contribution | `good first issue` (beginner issues), `help wanted`                   |
+
+`frontend` is the API Explorer page (`app/templates/playground.html`) and anything else users see in
+the browser. `api` is everything else, documentation, tests and CI included. When an issue touches
+both, pick the side with most of the work.
 
 `duplicate`, `invalid` and `wontfix` are a maintainer's triage decisions, and `dependencies` and
 `submodules` are for Dependabot's PRs. The feature form asks for a `discussion-needed` label that
@@ -236,9 +247,17 @@ If the issue is assigned, tell the human, so the assignee can be told what chang
 
 ## 7. Create it
 
+Every new issue in a pesu-dev repository goes on the organisation's project board, **PESU Dev
+Megaboard** (project 4). Look the board up first, in case it was renamed or replaced: it is the
+open project in the list.
+
 ```bash
+gh project list --owner pesu-dev                                         # open projects only
 gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside/repo/issue.md \
-  --label "documentation" --label "good first issue"
+  --label "api" --label "documentation" --label "good first issue" \
+  --project "PESU Dev Megaboard"
+gh issue view <n> --repo pesu-dev/auth --json labels,projectItems         # read both back
+gh project item-add 4 --owner pesu-dev --url <issue URL>                  # only if it is not on the board
 ```
 
 - **Title:** sentence case, an imperative that says what will be different, with no Conventional
@@ -250,6 +269,13 @@ gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside
 - Read it back (`gh issue view <n> --repo pesu-dev/auth`) and check that the callouts, tables,
   checklists and labels came through. GitHub can drop labels without an error when the account may
   not set them; list any that are missing for a maintainer.
+- **The board:** the issue's project items must name it, with the status `Backlog`. Do not count on
+  the board adding issues by itself: it has missed several. Leave the priority and effort to a
+  maintainer.
+- **The `project` scope:** the board commands need it. Without it, `gh issue create --project` says
+  the board is not found and creates nothing, and `gh issue view` lists no project items even for an
+  issue that is on the board. Ask the human to run `gh auth refresh -s project`. If they can't,
+  create the issue without `--project`, and list it as not on the board yet.
 
 ### Dependencies
 
@@ -275,11 +301,12 @@ paragraph of context; a `File | Line | Now says | Should say` table, with paths 
 repository's root (`auth/skills/<name>/SKILL.md`); and "**After the fix merges:** bump the
 `.agents/pesudev-skills` submodule in pesu-dev/auth … with the usual version bump." The title is a
 Conventional Commit (`docs(auth): …`), and the labels are `documentation`, `enhancement` or `bug`.
-Write every pesu-auth reference as `pesu-dev/auth#N`.
+Write every pesu-auth reference as `pesu-dev/auth#N`. The issue goes on the board like any other,
+but gets no `frontend` or `api`: pesu-dev/skills does not have those labels.
 
 ```bash
 gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /path/outside/repo/issue.md \
-  --label documentation
+  --label documentation --project "PESU Dev Megaboard"
 ```
 
 ## Never
@@ -292,6 +319,6 @@ gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /pa
 
 ## Output
 
-The issue's URL, or the draft if you were not asked to create it; the layout and labels used; the
-duplicates you checked; and what is left for a maintainer: assigning it, labels you could not
-apply, or a decision the issue asks for.
+The issue's URL, or the draft if you were not asked to create it; the layout and labels used;
+whether it is on the board; the duplicates you checked; and what is left for a maintainer: assigning
+it, labels you could not apply, or a decision the issue asks for.
