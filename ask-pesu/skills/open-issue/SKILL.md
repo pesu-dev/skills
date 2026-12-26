@@ -98,9 +98,12 @@ gh issue view <n> --repo pesu-dev/ask-pesu --json projectItems       # is it on 
 
 Every new issue goes on the organisation's project board, **PESU Dev Megaboard**, issues in
 pesu-dev/skills included. If it is not there, add it with
-`gh project item-add 4 --owner pesu-dev --url <issue URL>`. These commands need the `project` scope:
-without it, ask the human to run `gh auth refresh -s project`, or report the issue as not on the
-board yet.
+`gh project item-add 4 --owner pesu-dev --url <issue URL>`.
+
+These commands need the `project` scope. Without it, `gh issue create --project` says the board is
+not found and creates nothing, and `gh issue view` lists no project items even for an issue that is
+on the board. Ask the human to run `gh auth refresh -s project`. If they can't, create the issue
+without `--project`, and report it as not on the board yet.
 
 The title is an imperative in sentence case that says what will be different, with no `feat:` and no
 full stop. A proposal starts with "Proposal:".

@@ -57,6 +57,8 @@ git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
 | Proposal  | An idea that needs a maintainer's decision before anyone implements it          | #198, #199             | `enhancement`, `question`, and the area if one fits    |
 | Follow-up | A maintainer's follow-up from a review or a release, not meant for first-timers | #273, #257             | the type, and the area if one fits                     |
 
+Every issue also gets `frontend` or `backend` (section 5).
+
 The forms in `.github/ISSUE_TEMPLATE/` are for people reporting a bug or asking for a feature from
 outside the project. An issue written for a maintainer uses one of these layouts instead.
 
@@ -269,8 +271,10 @@ gh project item-add 4 --owner pesu-dev --url <issue URL>                  # only
 - **The board:** the issue's project items must name it, with the status `Backlog`. Do not count on
   the board adding issues by itself: it has missed several. Leave the priority and effort to a
   maintainer.
-  These commands need the `project` scope. If the token lacks it, ask the human to run
-  `gh auth refresh -s project`, or list the issue as not on the board yet.
+- **The `project` scope:** the board commands need it. Without it, `gh issue create --project` says
+  the board is not found and creates nothing, and `gh issue view` lists no project items even for an
+  issue that is on the board. Ask the human to run `gh auth refresh -s project`. If they can't,
+  create the issue without `--project`, and list it as not on the board yet.
 
 ### Dependencies
 
@@ -296,8 +300,8 @@ paragraph of context; a `File | Line | Now says | Should say` table, with paths 
 repository's root (`auth/skills/<name>/SKILL.md`); and "**After the fix merges:** bump the
 `.agents/pesudev-skills` submodule in pesu-dev/auth … with the usual version bump." The title is a
 Conventional Commit (`docs(auth): …`), and the labels are `documentation`, `enhancement` or `bug`.
-Write every pesu-auth reference as `pesu-dev/auth#N`. It goes on the board like any other issue, but
-gets no `frontend` or `backend`: that repository does not have those labels.
+Write every pesu-auth reference as `pesu-dev/auth#N`. The issue goes on the board like any other,
+but gets no `frontend` or `backend`: pesu-dev/skills does not have those labels.
 
 ```bash
 gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /path/outside/repo/issue.md \

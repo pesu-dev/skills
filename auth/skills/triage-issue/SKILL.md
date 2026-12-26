@@ -88,6 +88,9 @@ what is missing (`open-issue`, section 7, has the command that adds an issue):
 gh issue view <n> --repo pesu-dev/auth --json labels,projectItems
 ```
 
+No project items can also mean that the token lacks the `project` scope (`gh auth status` lists its
+scopes). Then say that you could not check the board, not that the issue is missing from it.
+
 ## Output
 
 Problem statement, type, breaking yes/no, reproduction (or why not), acceptance criteria, suggested
