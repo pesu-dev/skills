@@ -28,7 +28,7 @@ uv run pytest tests/unit -q                          # offline, under a minute
 uv run pytest tests/unit/test_pesu.py::test_name -v  # one test
 uv run pytest -m "not secret_required"               # everything that needs no credentials (needs internet)
 uv run pytest -m secret_required -v                  # the live tests only
-uv run pre-commit run --all-files                    # every hook, the tests included
+uv run pre-commit run --all-files --hook-stage manual   # every hook, the tests included
 ```
 
 `scripts/run_tests.py` runs `pytest --cov --cov-report=term-missing --disable-warnings -v -s`.
@@ -236,7 +236,7 @@ every test error at collection, because `app/ratelimit.py` reads the settings at
 ## CI
 
 The *CI Checks* workflow (`.github/workflows/ci_checks.yml`) runs the hooks in its *Pre-commit
-hooks* job with `SKIP=pytest`, and the tests in *Test suite & coverage*
+hooks* job with `SKIP=pytest` and `--hook-stage manual`, and the tests in *Test suite & coverage*
 (`uv sync --locked --all-groups`, then `scripts/run_tests.py`). The `TEST_*` secrets reach that job
 on PRs other than Dependabot's, in the merge queue and on pushes to `dev`.
 `tests/unit/test_sync_agents.py` compares the committed `.github/agents/` with the submodule, and

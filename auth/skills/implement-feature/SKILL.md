@@ -59,6 +59,7 @@ Load the area skill(s) from the plan:
 | the circuit breakers or the bulkhead            | `change-upstream-client` |
 | the rate limits or finding the client's address | `change-rate-limits`     |
 | packages or tool versions                       | `update-dependencies`    |
+| a workflow, or a script it runs                 | `change-workflow`        |
 | restructure only                                | `refactor`               |
 | bug                                             | `fix-bug`                |
 
@@ -69,7 +70,7 @@ the commit format).
 
 ```bash
 uv run python scripts/run_tests.py          # all green, 100% line and branch coverage
-uv run pre-commit run --all-files           # lint, format, mdformat, hygiene, tests
+uv run pre-commit run --all-files --hook-stage manual   # lint, format, mdformat, hygiene, tests, generated files
 ```
 
 Then the mutation check (`write-tests`, section 6), and, as relevant:

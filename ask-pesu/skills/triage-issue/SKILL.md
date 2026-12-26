@@ -44,7 +44,8 @@ it says to work from a fork, ignore that part (`open-pull-request`).
 | Embedding, vectors, payload, layout    | "index ... too", "store ..."                         | `change-collection-contract`, after a maintainer agrees |
 | Setting or variable                    |                                                      | `add-configuration`                                     |
 | Packages, Python, Node, tools          |                                                      | `update-dependencies`                                   |
-| Workflow or failing check              |                                                      | `fix-ci`                                                |
+| Failing check                          |                                                      | `fix-ci`                                                |
+| Workflow, or a new check               |                                                      | `change-workflow`                                       |
 | Docs                                   |                                                      | `update-docs`                                           |
 | A Space misbehaves now                 |                                                      | `diagnose-production`                                   |
 | Proposal (labelled `question`)         | "Proposal: ..."                                      | None: a maintainer decides on the issue first           |
