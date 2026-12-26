@@ -44,4 +44,5 @@ ask for a re-run, or run `gh run rerun <run-id> --repo pesu-dev/ask-pesu --faile
 
 Edit a workflow, a check script or the ruff settings to get past a failure, use `--no-verify`, or
 start a deploy to "see if it works". If the check itself is wrong, say so and leave it to a
-maintainer. After three attempts at one failure, stop and report the log lines.
+maintainer; once they have decided, `change-workflow`. After three attempts at one failure, stop and
+report the log lines.

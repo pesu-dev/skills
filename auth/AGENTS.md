@@ -39,7 +39,7 @@ uv run python -m app.app --debug             # http://localhost:5000: API Explor
 PESU_AUTH_IP_RATE_LIMIT=0 PESU_AUTH_USERNAME_FAILURE_LIMIT=0 uv run python -m app.app   # without the rate limits (benchmarks)
 uv run python scripts/run_tests.py           # canonical test run, 100% line and branch coverage gate
 uv run pytest tests/unit -q                  # fast offline tests
-uv run pre-commit run --all-files            # everything CI runs
+uv run pre-commit run --all-files --hook-stage manual   # every hook CI runs, and the tests
 uv run ruff check . && uv run ruff format --check .
 uv run python scripts/export_openapi.py      # after an API change: regenerate openapi.json
 uv run --all-groups mypy                     # type check: strict over app/, scripts/, .github/scripts/; tests/ without annotations
@@ -173,6 +173,7 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `bump-version`           | Preparing the version bump for a PR                                                                             |
 | `open-pull-request`      | Committing, pushing the branch and opening the PR                                                               |
 | `fix-ci`                 | A GitHub Actions check failed                                                                                   |
+| `change-workflow`        | Editing a workflow or a script it runs, or adding a check                                                       |
 | `prepare-release`        | A maintainer is about to release to production, or has just released                                            |
 | `diagnose-production`    | Production or staging misbehaves; reading `/metrics` and status pages                                           |
 
