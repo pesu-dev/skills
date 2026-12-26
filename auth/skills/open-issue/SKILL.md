@@ -77,19 +77,22 @@ ones that apply.
    ```markdown
    > ⚠️ **Who can take this issue**
    >
-   > - **Anyone.** This change can be tested fully offline. If you have PESU credentials, run the live tests too; if you don't, say so in your PR; CI runs them on every pull request.
+   > - **PES University students only.** This change can be tested fully offline. Run the live tests too if you can, with your own PESU credentials in `.env`; if you didn't, say so in your PR. CI runs them on every pull request.
    > - **Wait until you're assigned.** Comment to ask for the issue, then wait for a maintainer to assign it to you before writing any code. PRs for unassigned issues are closed without review.
    ```
 
-   Swap the first bullet for the case at hand:
+   Every issue is for PES University students, even when the change can be tested offline. Older
+   issues still say "Anyone"; do not copy that. Swap the rest of the first bullet for the case at
+   hand:
 
-   - Docs only: "**Anyone.** This change can be tested fully offline. Nothing in `app/` changes, so
-     you don't need PESU credentials."
+   - Docs only: "**PES University students only.** This change can be tested fully offline. Nothing
+     in `app/` changes, so you don't need to run the live tests."
    - Needs a real account: "**PES University students only.** This change sits in the login path
      and has to be tested end to end against PESU Academy with real PESU credentials, which only PES
      University students have."
-   - Needs a real profile value (#227): "**Anyone, for the code.**", then a second bullet saying
-     which value has to come from a real profile, and how to get it without sharing personal data.
+   - Needs a real profile value (#227): "**PES University students only.** The code and the tests
+     work fully offline with synthetic profiles.", then a second bullet saying which value has to
+     come from a real profile, and how to get it without sharing personal data.
 
    Add "**Wait for #N to be merged.**" or "**Do #N first.**", with the reason, when the issue
    builds on another.
