@@ -1,6 +1,6 @@
 ---
 name: add-metric
-description: Add or change a pesu-auth metric - MetricFamily in the registry, recording at the right layer with bounded labels, the JSON MetricsModel view, both documentation examples, the docs/metrics.md row and tests - while keeping the accounting invariants true. Use for any new counter, gauge or summary, or a change to an existing one.
+description: Add or change a pesu-auth metric - MetricFamily in the registry, recording at the right layer with bounded labels, the JSON MetricsModel view, both documentation examples, the docs/metrics.md row and tests - while keeping the accounting invariants true. Use for any new counter, gauge or histogram, or a change to an existing one.
 ---
 
 # Adding a metric
@@ -11,8 +11,9 @@ Read `.agents/pesudev-skills/auth/docs/metrics.md` (layers, rules, invariants) f
 
 - **Question it answers.** If an existing family already answers it (often `errors_total{type}` or
   `upstream_*`), do not add a second one; one fact, one place.
-- **Type.** `counter` (only increases), `gauge` (current value), or `summary` (latency: `_sum` and
-  `_count` via `observe`).
+- **Type.** `counter` (only increases), `gauge` (current value), or `histogram` (latency: buckets,
+  `_sum` and `_count` via `observe`). `/metrics` is read by hand now and then, and a gauge shows
+  only that moment: count anything that comes and goes.
 - **Name.** `pesu_auth_<noun>_total` for counters, `pesu_auth_<noun>_seconds` for durations.
 - **Labels.** Only from a closed set the code controls. Write the full set of possible values down.
   If any value can come from a caller or from upstream text, clamp it to a known set with an
@@ -37,8 +38,9 @@ of HELP/TYPE).
 ## 3. Record it
 
 `metrics.increment(FOO_TOTAL, outcome="success")` in `app/app.py` (module singleton `metrics`), or
-`self._metrics.increment(...)` in `app/pesu.py`. For a summary, `observe(FAMILY, seconds, **labels)`
-with a `time.perf_counter()` duration. For a gauge, `set(FAMILY, value, **labels)` to its current
+`self._metrics.increment(...)` in `app/pesu.py`. For a histogram,
+`observe(FAMILY, seconds, **labels)` with a `time.perf_counter()` duration; every histogram shares
+the bounds in `LATENCY_BUCKETS`. For a gauge, `set(FAMILY, value, **labels)` to its current
 value: `upstream_circuit_state{operation}` is set by `PESUAcademy._record_circuit_state`, each
 breaker's `on_change` callback (bound to its operation with `functools.partial`), which looks
 `self._metrics` up when it runs so a test that swaps the collector sees the gauge move. An
@@ -52,13 +54,15 @@ path; do the same when the path can raise or be cancelled.
 
 Add a field to `MetricsModel` (camelCase on the wire automatically) with `title`, `description`
 and `json_schema_extra={"example": ...}`, then populate it in `from_snapshot`. For a single-label
-counter use `_counts(snapshot, FOO_TOTAL.name, "outcome")`. Cast explicitly (`int(...)`), because
+counter use `_counts(snapshot, FOO_TOTAL.name, "outcome")`, and for a histogram
+`LatencyModel.from_snapshot(snapshot, FAMILY.name, **labels)`. Cast explicitly (`int(...)`), because
 the model is strict. Import the constant at the top of the file with the others.
 
 ## 5. Documentation
 
 - `app/docs/metrics.py`: HELP, TYPE and one sample line in `_PROMETHEUS_EXAMPLE` (in `FAMILIES`
-  order), and the key in `_JSON_EXAMPLE`.
+  order), and the key in `_JSON_EXAMPLE`. A histogram's sum and per-bucket counts go in `_LATENCIES`
+  instead, and `_histogram(...)` and `_latency(...)` build its part of each example.
 - The repository's `docs/metrics.md`: a row in the right "What each metric means" table (Traffic,
   Failures, Authentication, Upstream, Internals), the full Prometheus example and the full JSON
   example. `test_the_metrics_doc_describes_every_family` fails until the row exists. If an accounting

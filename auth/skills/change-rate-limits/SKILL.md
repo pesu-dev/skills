@@ -30,7 +30,8 @@ minutes. `MAX_KEYS` (10,000) caps the keys each limiter remembers.
 
 1. **Both limits are checked before anything reaches PESU Academy**, the IP limit first, and
    **inside the route's `try`**, after `authentication_requests_total` is counted. So a 429 counts
-   as a failed authentication and in `errors_total{type="RateLimitError"}`, and
+   as a failed authentication, in `errors_total{type="RateLimitError"}` and, by the `limit` the
+   error carries (`ip`, `failed_logins`, `logins_in_progress`), in `rate_limited_total{limit}`, and
    `sum(authenticationResults) == authentication.total` still holds. A request that fails validation
    (a 400) never reaches the route, so it uses none of the limit.
 1. **The client's address comes from `client_ip(request)` only.** With `PESU_AUTH_TRUSTED_PROXIES`
@@ -59,7 +60,9 @@ minutes. `MAX_KEYS` (10,000) caps the keys each limiter remembers.
    an account's SRN, PRN, email and phone number are still different usernames, each with its own
    limit, as the README says.
    The log says "Too many failed logins" when the failures alone reach the limit, and "Too many
-   logins in progress" when logins in progress make up the rest; the caller gets the same 429.
+   logins in progress" when logins in progress make up the rest, and `rate_limited_total` tells them
+   apart the same way; the caller gets the same 429. A new limit adds its name to `RateLimit` in
+   `app/exceptions/limits.py`.
 1. **The state is per process and unsynchronised.** Every read and write of a limiter happens with no
    `await` in between, so tasks on the event loop cannot interleave inside one. Never add an `await`
    inside a limiter.

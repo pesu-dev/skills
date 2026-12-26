@@ -96,11 +96,13 @@ Signals, in the order they usually appear:
   `response_structure`, or 422s on `/authenticate` with `profile: true`.
 - `UpstreamError` or `ProfileFetchError` rising in `errors_total{type}` (502s), with
   `upstream_responses_total{status}` showing what PESU answered.
-- `upstream_requests_total{outcome="error"}` rising: PESU is down, slow or blocking us; nothing in
-  our code changed. Once 5 calls of one operation fail in a row, `upstream_circuit_state` for that
-  operation reads `2`, and `UpstreamUnavailableError` (`login`) or `ProfileUnavailableError`
-  (`profile_fetch`) appears in `errors_total{type}`; the gauge stays at `2` after the cool-down
-  until the next request that asks that breaker becomes the trial.
+- `upstream_requests_total{outcome="error"}` rising: PESU is down, slow or blocking us, and
+  `upstream_errors_total{reason}` says which; nothing in our code changed. Once 5 calls of one
+  operation fail in a row, `upstream_circuit_state` for that operation reads `2`, and
+  `UpstreamUnavailableError` (`login`) or `ProfileUnavailableError` (`profile_fetch`) appears in
+  `errors_total{type}`; the gauge stays at `2` after the cool-down until the next request that asks
+  that breaker becomes the trial. `upstream_circuit_opened_total` still shows the outage once it is
+  over.
 - Every login failing with 401 while the credentials are right: the login form or URL changed.
 - The live tests failing on a field comparison: they compare every field with the account's `TEST_*`
   value, so a mismatch after a PESU app release usually means their API changed.

@@ -52,15 +52,15 @@ upstream client" in `.agents/pesudev-skills/auth/docs/architecture.md`, the flow
 1. **Each breaker turns requests away with its own error.** `PESUAcademy._new_breaker(operation)`
    builds both: `error=_UNAVAILABLE_ERRORS[operation]` (`UpstreamUnavailableError` for the login,
    `ProfileUnavailableError` for the profile), a `name` for the `detail`, and an `on_change` bound
-   to that operation's `upstream_circuit_state` series. A new kind of call gets its own breaker the
-   same way, never a share of another's: with one shared count, the login's successes kept
-   resetting the profile call's failures (pesu-dev/auth#273).
+   to that operation's `upstream_circuit_state` and `upstream_circuit_opened_total`. A new kind of
+   call gets its own breaker the same way, never a share of another's: with one shared count, the
+   login's successes kept resetting the profile call's failures (pesu-dev/auth#273).
 1. **The breakers and the bulkhead are the only state shared between logins**, and they hold no user
    data. They are unsynchronised: every read and write of their state happens with no await in
    between. Never add an await inside `admit` or `record`.
 1. **Transport failures map to the step's error.** `httpx2.HTTPError` (timeouts, connection
    failures) is an `UpstreamError` during the login and a `ProfileFetchError` during the profile,
-   raised `from e`.
+   raised `from e`. `_error_reason` names each class for `upstream_errors_total{operation,reason}`.
 1. **Timeout and redirects.** `UPSTREAM_TIMEOUT_SECONDS` (10) bounds how long a caller waits on
    PESU; redirects are not followed. Changing either changes user-visible behaviour and needs a reason
    in the PR.
