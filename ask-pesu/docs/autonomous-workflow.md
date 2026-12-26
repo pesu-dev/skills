@@ -9,7 +9,8 @@ has the rules and the handoffs between roles.
 An agent working autonomously **may**: read anything in the repository; create branches; edit code
 and docs; run the api, the frontend and the checks; read `ask-pesu-prod` with a read-only key; ask
 the pipeline a handful of questions; build Docker images; commit; push **the branch it created** to
-`pesu-dev/ask-pesu`; open a PR from it to `dev`; read CI results and push fixes to its own branch.
+`pesu-dev/ask-pesu`; open a PR from it to `dev`; read CI results, push fixes to its own branch, and
+answer the review of its own pull request.
 
 An agent **must not**: write to any Qdrant collection, which includes starting `services/db` or
 running `services/db/scripts/populate_db.py` without `--dry-run`; push to `dev` or `main`, or to a
@@ -39,21 +40,23 @@ below with the exact question or blocker.
 
 ## The lifecycle
 
-| #   | Phase     | Role                                             | Skills                              | Exit criterion                                                                                |
-| --- | --------- | ------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1   | Triage    | `planner`                                        | `triage-issue`, `navigate-codebase` | Problem restated and confirmed on `dev`, acceptance criteria written                          |
-| 2   | Plan      | `planner`                                        | the area skill                      | Files to change, both sides of every pair, docs, the evidence to collect, risks               |
-| 3   | Set up    | `implementer`                                    | `setup-environment`                 | Clean branch from `origin/dev`; checks pass before any change                                 |
-| 4   | Baseline  | `test-engineer`                                  | `run-locally`, `compare-answers`    | The behaviour today is recorded: a reproduction, a response, or answers                       |
-| 5   | Implement | `implementer`, `rag-specialist` for the pipeline | the area skill                      | The code meets the criteria and follows `.agents/pesudev-skills/ask-pesu/docs/conventions.md` |
-| 6   | Verify    | `test-engineer`                                  | `run-checks`, `run-locally`         | Every check passes, and the changed path was run, not only read                               |
-| 7   | Document  | `docs-writer`                                    | `update-docs`                       | `docs/`, OpenAPI examples, `.env.example` and comments match the behaviour                    |
-| 8   | Review    | `reviewer`, `security-auditor`                   | `review-change`, `security-review`  | No blocking findings; each finding fixed, or answered in writing                              |
-| 9   | PR        | `release-manager`                                | `open-pull-request`                 | Commits clean, PR open against `dev`                                                          |
-| 10  | CI        | `ci-investigator`                                | `fix-ci`                            | All checks green, or a blocker reported                                                       |
+| #   | Phase             | Role                                             | Skills                              | Exit criterion                                                                                |
+| --- | ----------------- | ------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1   | Triage            | `planner`                                        | `triage-issue`, `navigate-codebase` | Problem restated and confirmed on `dev`, acceptance criteria written                          |
+| 2   | Plan              | `planner`                                        | the area skill                      | Files to change, both sides of every pair, docs, the evidence to collect, risks               |
+| 3   | Set up            | `implementer`                                    | `setup-environment`                 | Clean branch from `origin/dev`; checks pass before any change                                 |
+| 4   | Baseline          | `test-engineer`                                  | `run-locally`, `compare-answers`    | The behaviour today is recorded: a reproduction, a response, or answers                       |
+| 5   | Implement         | `implementer`, `rag-specialist` for the pipeline | the area skill                      | The code meets the criteria and follows `.agents/pesudev-skills/ask-pesu/docs/conventions.md` |
+| 6   | Verify            | `test-engineer`                                  | `run-checks`, `run-locally`         | Every check passes, and the changed path was run, not only read                               |
+| 7   | Document          | `docs-writer`                                    | `update-docs`                       | `docs/`, OpenAPI examples, `.env.example` and comments match the behaviour                    |
+| 8   | Review            | `reviewer`, `security-auditor`                   | `review-change`, `security-review`  | No blocking findings; each finding fixed, or answered in writing                              |
+| 9   | PR                | `release-manager`                                | `open-pull-request`                 | Commits clean, PR open against `dev`                                                          |
+| 10  | CI                | `ci-investigator`                                | `fix-ci`                            | All checks green, or a blocker reported                                                       |
+| 11  | Answer the review | `implementer`                                    | `address-review`                    | Each comment is done, answered, or waiting for a decision                                     |
 
-Go back from 8 to 5 until the review is clean, and from 10 to 5 when CI finds something. Phase 4
-comes before the change because there is no test suite to compare against afterwards.
+Go back from 8 to 5 until the review is clean, and from 10 or 11 to 5 when CI or a reviewer finds
+something. Phase 4 comes before the change because there is no test suite to compare against
+afterwards.
 
 ### Using roles
 

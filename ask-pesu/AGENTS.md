@@ -170,6 +170,7 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `review-pull-request`        | Reviewing or re-reviewing a contributor's PR for a maintainer, on GitHub                      |
 | `security-review`            | Any change to input handling, prompts, logging, credentials, dependencies or workflows        |
 | `open-pull-request`          | Committing, pushing the branch and opening the PR                                             |
+| `address-review`             | Your PR has comments: decide, change, answer                                                  |
 | `fix-ci`                     | A GitHub Actions check failed                                                                 |
 | `prepare-release`            | A maintainer is about to deploy to production, or has just deployed                           |
 | `diagnose-production`        | A Space misbehaves: wrong answers, errors, no new threads                                     |

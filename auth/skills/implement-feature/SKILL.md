@@ -103,7 +103,8 @@ Repeat until the review is clean. Three failed rounds on the same finding → ha
 ## Phase 9: CI (role: `ci-investigator`)
 
 Load `fix-ci` if any check on the PR fails. Push fixes to the same branch. CI runs the live tests on
-the PR; state in the PR whether you also ran them locally.
+the PR; state in the PR whether you also ran them locally. When a review arrives, load
+`address-review`.
 
 ## Final report
 

@@ -26,7 +26,7 @@ write it after the change it describes has merged, not alongside.
 ```bash
 gh pr diff <n> --repo pesu-dev/auth                                    # what the merged change did
 git -C .agents/pesudev-skills fetch origin main                       # the material as it is now
-git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- auth README.md
+git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- auth common README.md
 ```
 
 The submodule may be pinned behind pesu-dev/skills' `main`, so search `main` itself: `git grep`
@@ -64,8 +64,9 @@ own docs.
   pesu-auth; write an example as a placeholder (`test_<behaviour>`), which the check skips.
 - **Write pesu-auth's issues and PRs as `pesu-dev/auth#N`.**
 - **A new skill** is `auth/skills/<name>/SKILL.md` with `name` (its folder's name) and `description`
-  frontmatter, plus a row in `AGENTS.md`'s Skills table and the count in the README. A new doc or
-  role is listed the same way.
+  frontmatter, plus a row in `AGENTS.md`'s Skills table. A new doc or role is listed the same way.
+- **`address-review` is shared.** `auth/skills/address-review` is a link to `common/skills/`, so a
+  change to it reaches every project. Keep pesu-auth's own names out of it.
 
 ## 3. Check it
 
