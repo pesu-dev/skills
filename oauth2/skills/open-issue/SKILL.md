@@ -66,10 +66,18 @@ End a bug or feature with this:
 ## 3. Create it
 
 ```bash
-gh issue create --repo pesu-dev/oauth2 --title "<title>" --body-file <file outside the repository> --label "bug"
+gh issue create --repo pesu-dev/oauth2 --title "<title>" --body-file <file outside the repository> --label "bug" \
+  --project "PESU Dev Megaboard"
 gh issue edit <n> --repo pesu-dev/oauth2 --body-file <file>        # with its own number filled in
 gh issue view <n> --repo pesu-dev/oauth2                           # read it back
+gh issue view <n> --repo pesu-dev/oauth2 --json projectItems       # is it on the board?
 ```
+
+Every new issue goes on the organisation's project board, **PESU Dev Megaboard**, issues in
+pesu-dev/skills included. If it is not there, add it with
+`gh project item-add 4 --owner pesu-dev --url <issue URL>`. These commands need the `project` scope:
+without it, ask the human to run `gh auth refresh -s project`, or report the issue as not on the
+board yet.
 
 The title starts with `[Bug]:` or `[Feature]:`, as the forms' do, or `[Proposal]:`. Then it says what
 is wrong, or what will be different, in sentence case and without a full stop.
@@ -84,5 +92,5 @@ Problems in the agent material are issues in pesu-dev/skills, titled `docs(oauth
 
 ## Output
 
-The URL, or the draft if you were not asked to create it. The labels, the duplicates you looked for,
-how you confirmed the problem, and what is left for a maintainer.
+The URL, or the draft if you were not asked to create it. The labels, whether it is on the board,
+the duplicates you looked for, how you confirmed the problem, and what is left for a maintainer.

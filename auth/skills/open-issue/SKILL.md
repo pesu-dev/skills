@@ -1,6 +1,6 @@
 ---
 name: open-issue
-description: Write a pesu-auth GitHub issue in the layout the repository's issues already use - a beginner issue with a step-by-step guide, a contributor feature issue, a proposal for discussion or a maintainer follow-up - with the fixed callouts, closing steps and labels, or rewrite an existing issue that has gone out of date. Use whenever you are asked to raise, open, file, draft or update an issue in pesu-dev/auth. Creates or edits an issue only when the human asks; never assigns, closes or locks one.
+description: Write a pesu-auth GitHub issue in the layout the repository's issues already use - a beginner issue with a step-by-step guide, a contributor feature issue, a proposal for discussion or a maintainer follow-up - with the fixed callouts, closing steps, labels and project board, or rewrite an existing issue that has gone out of date. Use whenever you are asked to raise, open, file, draft or update an issue in pesu-dev/auth. Creates or edits an issue only when the human asks; never assigns, closes or locks one.
 ---
 
 # Writing an issue for pesu-auth
@@ -13,11 +13,11 @@ PR that closes it.
 
 ## What you may do
 
-| Action                                                                                      | When                                                |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Search issues and PRs, read the code, draft the issue and show it                           | Always                                              |
-| Create the issue, edit an existing issue's body, add labels or dependencies                 | Only when the human asks in this session            |
-| Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers | Never. Tell the human what is left for a maintainer |
+| Action                                                                                                      | When                                                |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Search issues and PRs, read the code, draft the issue and show it                                           | Always                                              |
+| Create the issue and put it on the project board, edit an existing issue's body, add labels or dependencies | Only when the human asks in this session            |
+| Assign anyone, close, lock, pin or transfer an issue, decide a proposal for the maintainers                 | Never. Tell the human what is left for a maintainer |
 
 An agent working autonomously (`.agents/pesudev-skills/auth/docs/autonomous-workflow.md`) does not
 create issues: it lists what it found under "Open items" in its report, and in the PR's Additional
@@ -201,9 +201,14 @@ Use only labels that exist (`gh label list --repo pesu-dev/auth`); "GitHub Label
 
 | Kind         | Labels                                                                       |
 | ------------ | ---------------------------------------------------------------------------- |
+| Side         | `frontend` or `backend`: exactly one, on every issue                         |
 | Type         | `bug`, `enhancement`, `documentation`, `question`                            |
 | Area         | `api`, `pesuacademy`, `authentication`, `student profile`, `tests and ci/cd` |
 | Contribution | `good first issue` (beginner issues), `help wanted`                          |
+
+`frontend` is the API Explorer page (`app/templates/playground.html`) and anything else users see in
+the browser. `backend` is everything else, documentation, tests and CI included. When an issue
+touches both, pick the side with most of the work.
 
 `duplicate`, `invalid` and `wontfix` are a maintainer's triage decisions, and `dependencies` and
 `submodules` are for Dependabot's PRs. The feature form asks for a `discussion-needed` label that
@@ -236,9 +241,17 @@ If the issue is assigned, tell the human, so the assignee can be told what chang
 
 ## 7. Create it
 
+Every new issue in a pesu-dev repository goes on the organisation's project board, **PESU Dev
+Megaboard** (project 4). Look the board up first, in case it was renamed or replaced: it is the
+open project in the list.
+
 ```bash
+gh project list --owner pesu-dev                                         # open projects only
 gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside/repo/issue.md \
-  --label "documentation" --label "good first issue"
+  --label "backend" --label "documentation" --label "good first issue" \
+  --project "PESU Dev Megaboard"
+gh issue view <n> --repo pesu-dev/auth --json labels,projectItems         # read both back
+gh project item-add 4 --owner pesu-dev --url <issue URL>                  # only if it is not on the board
 ```
 
 - **Title:** sentence case, an imperative that says what will be different, with no Conventional
@@ -250,6 +263,11 @@ gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside
 - Read it back (`gh issue view <n> --repo pesu-dev/auth`) and check that the callouts, tables,
   checklists and labels came through. GitHub can drop labels without an error when the account may
   not set them; list any that are missing for a maintainer.
+- **The board:** the issue's project items must name it, with the status `Backlog`. Do not count on
+  the board adding issues by itself: it has missed several. Leave the priority and effort to a
+  maintainer.
+  These commands need the `project` scope. If the token lacks it, ask the human to run
+  `gh auth refresh -s project`, or list the issue as not on the board yet.
 
 ### Dependencies
 
@@ -275,11 +293,12 @@ paragraph of context; a `File | Line | Now says | Should say` table, with paths 
 repository's root (`auth/skills/<name>/SKILL.md`); and "**After the fix merges:** bump the
 `.agents/pesudev-skills` submodule in pesu-dev/auth … with the usual version bump." The title is a
 Conventional Commit (`docs(auth): …`), and the labels are `documentation`, `enhancement` or `bug`.
-Write every pesu-auth reference as `pesu-dev/auth#N`.
+Write every pesu-auth reference as `pesu-dev/auth#N`. It goes on the board like any other issue, but
+gets no `frontend` or `backend`: that repository does not have those labels.
 
 ```bash
 gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /path/outside/repo/issue.md \
-  --label documentation
+  --label documentation --project "PESU Dev Megaboard"
 ```
 
 ## Never
@@ -292,6 +311,6 @@ gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /pa
 
 ## Output
 
-The issue's URL, or the draft if you were not asked to create it; the layout and labels used; the
-duplicates you checked; and what is left for a maintainer: assigning it, labels you could not
-apply, or a decision the issue asks for.
+The issue's URL, or the draft if you were not asked to create it; the layout and labels used;
+whether it is on the board; the duplicates you checked; and what is left for a maintainer: assigning
+it, labels you could not apply, or a decision the issue asks for.

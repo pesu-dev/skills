@@ -89,10 +89,18 @@ Use this text, not the footer of an old issue.
 ## 3. Create it
 
 ```bash
-gh issue create --repo pesu-dev/ask-pesu --title "<title>" --body-file <file> --label "bug" --label "api"
+gh issue create --repo pesu-dev/ask-pesu --title "<title>" --body-file <file> --label "bug" --label "api" \
+  --project "PESU Dev Megaboard"
 gh issue edit <n> --repo pesu-dev/ask-pesu --body-file <file>        # with the number filled in
 gh issue view <n> --repo pesu-dev/ask-pesu                           # read it back
+gh issue view <n> --repo pesu-dev/ask-pesu --json projectItems       # is it on the board?
 ```
+
+Every new issue goes on the organisation's project board, **PESU Dev Megaboard**, issues in
+pesu-dev/skills included. If it is not there, add it with
+`gh project item-add 4 --owner pesu-dev --url <issue URL>`. These commands need the `project` scope:
+without it, ask the human to run `gh auth refresh -s project`, or report the issue as not on the
+board yet.
 
 The title is an imperative in sentence case that says what will be different, with no `feat:` and no
 full stop. A proposal starts with "Proposal:".
@@ -116,5 +124,6 @@ Those are issues in pesu-dev/skills: short, with a `File | Line | Now says | Sho
 
 ## Output
 
-The URL, or the draft if you were not asked to create it. The layout, labels, the duplicates you
-looked for, how you confirmed the problem, and what is left for a maintainer.
+The URL, or the draft if you were not asked to create it. The layout, labels, whether it is on the
+board, the duplicates you looked for, how you confirmed the problem, and what is left for a
+maintainer.
