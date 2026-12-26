@@ -8,13 +8,13 @@ rules they follow, and everything that must change together when one is added.
 
 ## Where each metric is recorded
 
-| Layer               | File                        | Records                                                                                                                                                                                                                                                                       |
-| ------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTP middleware     | `app/metrics/middleware.py` | `requests_total`, `requests_success_total`, `requests_failed_total`, `responses_total{status}`, `route_requests_total{method,route}`, `failures_total{fault}`, `request_latency_seconds`, `route_latency_seconds{method,route}`, `requests_in_flight`                         |
-| Exception handlers  | `app/app.py`                | `errors_total{type}`, `validation_errors_total{field}`                                                                                                                                                                                                                        |
-| Routes and lifespan | `app/app.py`                | `authentication_requests_total{profile}`, `authentication_results_total{result}`, `lifespan_events_total{event}`                                                                                                                                                              |
-| Upstream client     | `app/pesu.py`               | `upstream_*{operation,...}`, `http_clients_total{event}`, `profile_field_filtering_total{enabled}`, `profile_parse_errors_total{reason}`, and the `upstream_circuit_state{operation}` gauge, set by each breaker's `on_change` callback (`PESUAcademy._record_circuit_state`) |
-| Collector           | `app/metrics/collector.py`  | `process_start_time_seconds` (seeded at construction)                                                                                                                                                                                                                         |
+| Layer               | File                        | Records                                                                                                                                                                                                                                                                                      |
+| ------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP middleware     | `app/metrics/middleware.py` | `requests_total`, `requests_success_total`, `requests_failed_total`, `responses_total{status}`, `route_requests_total{method,route}`, `failures_total{fault}`, `request_latency_seconds`, `route_latency_seconds{method,route}`, `requests_in_flight`                                        |
+| Exception handlers  | `app/app.py`                | `errors_total{type}`, `rate_limited_total{limit}`, `validation_errors_total{field}`                                                                                                                                                                                                          |
+| Routes and lifespan | `app/app.py`                | `authentication_requests_total{profile}`, `authentication_results_total{result}`, `authentication_latency_seconds{profile}` (successful logins only), `lifespan_events_total{event}`, `build_info{version,environment}`                                                                      |
+| Upstream client     | `app/pesu.py`               | `upstream_*{operation,...}`, `http_clients_total{event}`, `profile_field_filtering_total{enabled}`, `profile_parse_errors_total{reason}`. Each breaker's `on_change` callback (`PESUAcademy._record_circuit_state`) sets `upstream_circuit_state` and counts `upstream_circuit_opened_total` |
+| Collector           | `app/metrics/collector.py`  | `process_start_time_seconds` (seeded at construction)                                                                                                                                                                                                                                        |
 
 Record a fact in **exactly one** layer and one family. The middleware and the handlers write to
 different families on purpose, so one failed request is one status sample and one error sample.
@@ -37,19 +37,30 @@ traffic: do not read them as callers.
    exactly match the family's declared `labels` tuple. Tests will catch a mismatch.
 
 1. **Counters only go up.** The gauges are the exceptions: `requests_in_flight`, decremented in a
-   `finally`, and `upstream_circuit_state{operation}` (`0` closed, `1` half-open, `2` open), one
-   series per operation, written with `MetricsCollector.set` whenever that operation's breaker
-   changes state. It changes only while a request passes that breaker, so after the cool-down it
-   reads `2` until the next such request becomes the trial.
+   `finally`, `build_info{version,environment}`, always `1` and set in the lifespan, and
+   `upstream_circuit_state{operation}` (`0` closed, `1` half-open, `2` open), one series per
+   operation, written with `MetricsCollector.set` whenever that operation's breaker changes state.
+   It changes only while a request passes that breaker, so after the cool-down it reads `2` until
+   the next such request becomes the trial.
 
 1. **Monotonic clock** (`time.perf_counter`) for latency; wall clock only for timestamps.
 
-1. **Summaries expose `_sum` and `_count`**, not quantiles.
+1. **`/metrics` is read by hand, at random times**, not scraped. A gauge shows only the moment of
+   the read, so whatever comes and goes needs a counter as well: `upstream_circuit_opened_total` is
+   there because an outage that is over leaves `upstream_circuit_state` at `0`.
+
+1. **Every latency is a histogram** over the same bounds, `LATENCY_BUCKETS` in
+   `app/metrics/collector.py`: `_bucket{le}`, `_sum` and `_count`. `observe` adds to the one bucket
+   a value falls in, and the cumulative counts Prometheus wants are added up when `/metrics` is
+   read. The JSON view adds `p50Seconds`, `p95Seconds` and `p99Seconds`, estimated as Prometheus's
+   `histogram_quantile` does. Changing a bound makes the buckets incomparable with those saved
+   before.
 
 1. **Unlabelled families are seeded at zero** in `MetricsCollector.__init__`, so they exist from
    the first scrape. A labelled family whose label values are known up front lists its label sets
-   in `seeds`, and those series are seeded the same way: `upstream_circuit_state` seeds one per
-   member of `UPSTREAM_OPERATIONS`.
+   in `seeds`, and those series are seeded the same way: `upstream_circuit_state` and
+   `upstream_circuit_opened_total` seed one per member of `UPSTREAM_OPERATIONS`, and
+   `authentication_latency_seconds` one per value of `profile`.
 
 1. **Accounting invariants must keep holding** (they are how an operator decides whether to trust
    the numbers):
@@ -59,12 +70,20 @@ traffic: do not read them as callers.
    - `sum(errorsByType) == requests.failed` once nothing is in flight: every failure, 404 and 405
      included, is rendered by one of our handlers
    - `sum(authenticationResults) == authentication.total` (minus in-flight)
+   - the two `authenticationLatency` counts add up to `authenticationResults.success`
+   - `sum(rateLimited) == errorsByType.RateLimitError`
+   - `sum(upstream.<operation>.errorsByReason) == upstream.<operation>.error`
    - `http_clients created - closed == 0` at rest: each login closes its own client
 
    A request a rate limit turns away (`429`) is counted inside the route's `try`, so it is an
-   authentication failure and one `errors_total{type="RateLimitError"}`, and the invariants hold. It,
-   and a request a breaker or the bulkhead turns away (`503`), makes no upstream call and opens no
-   client: there is no separate counter of rejections, `errors_total{type}` is that count.
+   authentication failure and one `errors_total{type="RateLimitError"}`, and the invariants hold.
+   `pesu_exception_handler` counts it in `rate_limited_total` too, by the limit the error carries:
+   `ip`, `failed_logins` or `logins_in_progress`. It, and a request a breaker or the bulkhead turns
+   away (`503`), makes no upstream call and opens no client. The `503`s have no counter of their
+   own: `errors_total{type}` is that count.
+
+   A `5xx` from PESU is an answer, so it is in `upstream_responses_total` and not in
+   `upstream_errors_total`, though the breakers count both kinds as failures.
 
 ## Adding a metric: every place it must appear
 
@@ -72,14 +91,16 @@ traffic: do not read them as callers.
    counter, `_seconds` for a duration), documentation string, type, label names, and `seeds` if the
    label values are known up front; **add it to `FAMILIES`** in render order.
 1. Record it at the one right layer (table above): `increment` for a counter, `observe` for a
-   summary, and for a gauge `set` to a value (`upstream_circuit_state`) or `increment` by `±1`
+   histogram, and for a gauge `set` to a value (`upstream_circuit_state`) or `increment` by `±1`
    (`requests_in_flight`).
 1. `app/models/metrics.py`: a field on `MetricsModel` (or a nested model) with `title`,
    `description`, `json_schema_extra={"example": ...}`, and populate it in `from_snapshot`, casting
    explicitly (`int(...)`, `float(...)`) because the model is strict.
 1. `app/docs/metrics.py`: add it to `_PROMETHEUS_EXAMPLE` (HELP, TYPE, one sample) and
    `_JSON_EXAMPLE`. `test_the_documented_prometheus_example_looks_like_the_real_payload` compares
-   families with the real payload.
+   families with the real payload. A histogram's sum and counts go in `_LATENCIES`, and `_histogram`
+   and `_latency` build both examples from them. Keep the made-up numbers true to the invariants
+   above.
 1. `docs/metrics.md` in the repository: a row in the right "What each metric means" table (Traffic,
    Failures, Authentication, Upstream, Internals), and the full Prometheus and JSON examples.
    `test_the_metrics_doc_describes_every_family` fails until the row exists. If an accounting rule

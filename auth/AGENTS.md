@@ -155,7 +155,7 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `change-api-explorer`    | Changing the API Explorer page at `/`                                                                           |
 | `change-api-models`      | Changing request, response or profile fields or validation                                                      |
 | `update-scraper`         | PESU Academy's API changed, or a profile field is added or changed                                              |
-| `add-metric`             | A new counter, gauge or summary                                                                                 |
+| `add-metric`             | A new counter, gauge or histogram                                                                               |
 | `add-error-type`         | A new failure mode that needs its own status or message                                                         |
 | `add-configuration`      | A new or changed environment variable or command-line flag                                                      |
 | `change-upstream-client` | Anything touching the HTTP client, its lifecycle, timeouts or cancellation, any circuit breaker or the bulkhead |

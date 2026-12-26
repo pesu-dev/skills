@@ -95,23 +95,23 @@ must stay true of the code (the `change-upstream-client` skill has the full list
 - **Every call is measured, and reported to its breaker.** Each request to PESU Academy runs inside
   `_upstream_call(self._metrics, "<operation>", <breaker>)`, with that call's breaker
   (`self._login_breaker` or `self._profile_breaker`) and the response appended to the yielded sink.
-  It is the only place that tells a breaker how its call went: no response (`httpx2.HTTPError`)
-  or a `5xx` is a failure; any other response, a `401` and PESU's error envelope in an HTTP 200
-  included, is a success; cancellation and our own exceptions record nothing. It records
-  `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`),
-  `upstream_latency_seconds{operation}` and, when a response exists,
-  `upstream_responses_total{operation,status}`. The operations are `login` and `profile_fetch`, the
-  members of `UpstreamOperation` (`app/metrics/collector.py`). A new one is added there, which also
-  seeds its `upstream_circuit_state` series. It gets its own breaker: made by
-  `PESUAcademy._new_breaker`, with an entry in `_UNAVAILABLE_ERRORS`, and replaced for every test
-  by `_fresh_limits` (`tests/conftest.py`). The metrics examples in `app/docs/metrics.py` and the
-  repository's `docs/metrics.md` gain it too.
+  It is the only place that tells a breaker how its call went: no response (`httpx2.HTTPError`) or a
+  `5xx` is a failure; any other response, a `401` and PESU's error envelope in an HTTP 200 included,
+  is a success; cancellation and our own exceptions record nothing. It records
+  `upstream_requests_total{operation,outcome}` (`success`, `error`, `cancelled`), for an `error`
+  `upstream_errors_total{operation,reason}`, `upstream_latency_seconds{operation}` and, when a
+  response exists, `upstream_responses_total{operation,status}`. The operations are `login` and
+  `profile_fetch`, the members of `UpstreamOperation` (`app/metrics/collector.py`). A new one is
+  added there, which also seeds its `upstream_circuit_state` and `upstream_circuit_opened_total`
+  series. It gets its own breaker: made by `PESUAcademy._new_breaker`, with an entry in
+  `_UNAVAILABLE_ERRORS`, and replaced for every test by `_fresh_limits` (`tests/conftest.py`). The
+  metrics examples in `app/docs/metrics.py` and the repository's `docs/metrics.md` gain it too.
 - **Responses are parsed into declared fields only.** `app/models/upstream.py` declares just what
   the service returns, so the rest of PESU's response (photos, addresses, parents' details, marks)
   never reaches a log, an exception or a repr. `LoginResponse.access_token` has `repr=False`.
-- **No upstream call outside a request.** The lifespan only counts startup and shutdown and reads
-  `PESU_AUTH_ENVIRONMENT`, so the app starts without reaching PESU Academy, and so does
-  `TestClient(app)`.
+- **No upstream call outside a request.** The lifespan only counts startup and shutdown, reads
+  `PESU_AUTH_ENVIRONMENT` and sets `build_info`, so the app starts without reaching PESU Academy,
+  and so does `TestClient(app)`.
 
 ## Error handling
 

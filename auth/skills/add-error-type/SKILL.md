@@ -62,7 +62,7 @@ class UpstreamRateLimitedError(PESUAcademyError):
 - Pass `headers={...}` only when HTTP requires it: `WWW-Authenticate` on a 401, `Retry-After` on a
   429 or a 503. Build `Retry-After` with `_retry_after_header(seconds)` from
   `app/exceptions/limits.py` (whole seconds, rounded up, at least 1), and take the wait as a required
-  keyword argument, as `RateLimitError(retry_after=...)` does.
+  keyword argument, as `ServerBusyError(retry_after=...)` does.
 - No handler change is needed: `pesu_exception_handler` renders any subclass, logs `detail or message` (4xx at WARNING, 5xx with a traceback), and increments `errors_total{type=<class name>}`.
 
 ## 3. Raise it
