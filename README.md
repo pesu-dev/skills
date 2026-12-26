@@ -29,16 +29,16 @@ common/                        shared across pesu-dev
 ```
 
 **`auth/` is the reference project.** It has everything a project folder can have: an `AGENTS.md`,
-ten reference docs, ten roles and 31 skills that together let an agent take a change from an issue
+ten reference docs, ten roles and the skills that together let an agent take a change from an issue
 to an open pull request on its own. Start a new project by reading it and copying the parts that
 fit.
 
 **`ask-pesu/`** shows the same for a monorepo with a frontend, no Python test suite and thorough docs
-of its own: nine short reference docs that point to the project's, ten roles and 29 skills.
+of its own: nine short reference docs that point to the project's, and ten roles.
 
 **`oauth2/`** shows it for a TypeScript project whose default branch is `main`: eleven reference
-docs, ten roles and 36 skills. Its `scripts/sync_agents.mjs` and
-`.github/scripts/check_skills_merge.mjs` do in Node what the other two do in Python.
+docs and ten roles. Its `scripts/sync_agents.mjs` and `.github/scripts/check_skills_merge.mjs` do
+in Node what the other two do in Python.
 
 ## How a project repo uses this
 
@@ -183,6 +183,11 @@ ln -s ../../common/skills/pesu-review <project>/skills/pesu-review
 A newly added common skill is not linked anywhere until a project's maintainers link it. Do not
 link a common skill that a project skill already covers (`auth` has its own `review-change`, for
 example): agents would have two competing skills for the same task.
+
+`common/skills/address-review` is linked into every project. A skill belongs here when nearly all
+of it is the same everywhere; where the names and the traps differ, each project has its own. A
+common skill names no project's files, checks or branches, only skills that every project linking it
+has: Reference Checks does not follow the links, so nothing would notice a wrong name.
 
 ## Adding a project
 

@@ -12,6 +12,7 @@ criteria.
 
 - The plan and acceptance criteria.
 - The failing tests from the test engineer, if that phase ran separately.
+- After the PR is open: the reviewers' comments (`address-review`).
 
 ## Do
 
