@@ -99,12 +99,14 @@ ones that apply.
    Add "**Wait for #N to be merged.**" or "**Do #N first.**", with the reason, when the issue
    builds on another.
 
-   Feature and follow-up issues use one paragraph instead, and only when real credentials are
-   needed:
+   Feature and follow-up issues use one paragraph instead. When real credentials are needed:
 
    ```markdown
    > ⚠️ **PES University students only.** This change sits in the login path and has to be tested end to end against PESU Academy with real PESU credentials (see "Tests that need credentials" in `docs/testing.md`). Run the whole suite with your credentials in `.env` and paste the summary line into your PR. Every run makes real logins to PESU Academy, so run it when you need it, not in a loop.
    ```
+
+   When they are not: "**PES University students only.** This change can be tested fully offline. CI
+   runs the live tests on your PR."
 
    Older issues point to "Tests that need credentials" in `CONTRIBUTING.md`; that section is now
    in `docs/testing.md`.
@@ -196,8 +198,7 @@ proposal has no How to contribute section: nobody is assigned until a maintainer
 `## Summary` (what is wrong now, and where it came from: "raised in review on #N"),
 `## Why` if the summary does not already say, `## Proposed change` (or `## Proposed behavior`),
 `## Things to settle`, `## Docs and tests` (or `## Acceptance criteria`) and `## Related`. Add the
-⚠️ paragraph when it needs real credentials, and the Feature layout's How to contribute section if
-a contributor may take it.
+⚠️ paragraph and the Feature layout's How to contribute section if a contributor may take it.
 
 ## 5. Labels
 
