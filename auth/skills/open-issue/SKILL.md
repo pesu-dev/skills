@@ -57,7 +57,7 @@ git fetch origin && git show origin/dev:pyproject.toml | grep '^version'
 | Proposal  | An idea that needs a maintainer's decision before anyone implements it          | #198, #199             | `enhancement`, `question`, and the area if one fits    |
 | Follow-up | A maintainer's follow-up from a review or a release, not meant for first-timers | #273, #257             | the type, and the area if one fits                     |
 
-Every issue also gets `frontend` or `backend` (section 5).
+Every issue also gets `frontend` or `api` (section 5).
 
 The forms in `.github/ISSUE_TEMPLATE/` are for people reporting a bug or asking for a feature from
 outside the project. An issue written for a maintainer uses one of these layouts instead.
@@ -205,16 +205,16 @@ proposal has no How to contribute section: nobody is assigned until a maintainer
 Use only labels that exist (`gh label list --repo pesu-dev/auth`); "GitHub Labels" in
 `.github/CONTRIBUTING.md` explains most of them.
 
-| Kind         | Labels                                                                       |
-| ------------ | ---------------------------------------------------------------------------- |
-| Side         | `frontend` or `backend`: exactly one, on every issue                         |
-| Type         | `bug`, `enhancement`, `documentation`, `question`                            |
-| Area         | `api`, `pesuacademy`, `authentication`, `student profile`, `tests and ci/cd` |
-| Contribution | `good first issue` (beginner issues), `help wanted`                          |
+| Kind         | Labels                                                                |
+| ------------ | --------------------------------------------------------------------- |
+| Side         | `frontend` or `api`: exactly one, on every issue                      |
+| Type         | `bug`, `enhancement`, `documentation`, `question`                     |
+| Area         | `pesuacademy`, `authentication`, `student profile`, `tests and ci/cd` |
+| Contribution | `good first issue` (beginner issues), `help wanted`                   |
 
 `frontend` is the API Explorer page (`app/templates/playground.html`) and anything else users see in
-the browser. `backend` is everything else, documentation, tests and CI included. When an issue
-touches both, pick the side with most of the work.
+the browser. `api` is everything else, documentation, tests and CI included. When an issue touches
+both, pick the side with most of the work.
 
 `duplicate`, `invalid` and `wontfix` are a maintainer's triage decisions, and `dependencies` and
 `submodules` are for Dependabot's PRs. The feature form asks for a `discussion-needed` label that
@@ -254,7 +254,7 @@ open project in the list.
 ```bash
 gh project list --owner pesu-dev                                         # open projects only
 gh issue create --repo pesu-dev/auth --title "<title>" --body-file /path/outside/repo/issue.md \
-  --label "backend" --label "documentation" --label "good first issue" \
+  --label "api" --label "documentation" --label "good first issue" \
   --project "PESU Dev Megaboard"
 gh issue view <n> --repo pesu-dev/auth --json labels,projectItems         # read both back
 gh project item-add 4 --owner pesu-dev --url <issue URL>                  # only if it is not on the board
@@ -302,7 +302,7 @@ repository's root (`auth/skills/<name>/SKILL.md`); and "**After the fix merges:*
 `.agents/pesudev-skills` submodule in pesu-dev/auth … with the usual version bump." The title is a
 Conventional Commit (`docs(auth): …`), and the labels are `documentation`, `enhancement` or `bug`.
 Write every pesu-auth reference as `pesu-dev/auth#N`. The issue goes on the board like any other,
-but gets no `frontend` or `backend`: pesu-dev/skills does not have those labels.
+but gets no `frontend` or `api`: pesu-dev/skills does not have those labels.
 
 ```bash
 gh issue create --repo pesu-dev/skills --title "docs(auth): …" --body-file /path/outside/repo/issue.md \

@@ -77,9 +77,9 @@ Observable, testable statements, each of which will become a test:
 ## 5. Labels and the board (suggest, do not apply unless you are a maintainer)
 
 From `.github/CONTRIBUTING.md`: `bug`, `enhancement`, `documentation`, `question`, `tests and ci/cd`,
-`authentication`, `pesuacademy`, `student profile`, `api`, `good first issue`, `help wanted`, and on
-every issue exactly one of `frontend` (the API Explorer page) and `backend` (everything else). Only
-labels that exist can be applied (`gh label list --repo pesu-dev/auth`).
+`authentication`, `pesuacademy`, `student profile`, `good first issue`, `help wanted`, and on every
+issue exactly one of `frontend` (the API Explorer page) and `api` (everything else). Only labels
+that exist can be applied (`gh label list --repo pesu-dev/auth`).
 
 Every issue is also on the organisation's project board, PESU Dev Megaboard. Check both, and say
 what is missing (`open-issue`, section 7, has the command that adds an issue):
