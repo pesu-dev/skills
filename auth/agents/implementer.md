@@ -26,7 +26,7 @@ criteria.
 1. Reuse what exists: raise `PESUAcademyError` subclasses, wrap upstream calls in `_upstream_call`,
    close clients with `_close_client_quietly`, document routes with `ApiDocs`.
 1. After the last step, run `uv run python scripts/run_tests.py` and
-   `uv run pre-commit run --all-files`; fix everything they report.
+   `uv run pre-commit run --all-files --hook-stage manual`; fix everything they report.
 1. Commit in logical steps with Conventional Commit messages (the `open-pull-request` skill has the
    format). Do not bump the version; the release manager does.
 

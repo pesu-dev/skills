@@ -171,6 +171,7 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `security-review`            | Any change to input handling, prompts, logging, credentials, dependencies or workflows        |
 | `open-pull-request`          | Committing, pushing the branch and opening the PR                                             |
 | `fix-ci`                     | A GitHub Actions check failed                                                                 |
+| `change-workflow`            | Editing a workflow or a script it runs, or adding a check                                     |
 | `prepare-release`            | A maintainer is about to deploy to production, or has just deployed                           |
 | `diagnose-production`        | A Space misbehaves: wrong answers, errors, no new threads                                     |
 

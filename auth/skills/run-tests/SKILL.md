@@ -15,7 +15,7 @@ description: Run the pesu-auth test suites correctly - targeted pytest, the cano
 | Everything without credentials   | `uv run pytest -m "not secret_required" -q` (needs internet)                       |
 | **Canonical run** (what CI runs) | `uv run python scripts/run_tests.py`                                               |
 | Live tests only                  | `uv run pytest -m secret_required -v`                                              |
-| All hooks incl. tests            | `uv run pre-commit run --all-files`                                                |
+| All hooks incl. tests            | `uv run pre-commit run --all-files --hook-stage manual`                            |
 
 `scripts/run_tests.py` loads `.env` and runs
 `pytest --cov --cov-report=term-missing --disable-warnings -v -s`, with coverage configured in

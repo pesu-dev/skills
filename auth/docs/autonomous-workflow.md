@@ -88,7 +88,7 @@ that reason alone. Run `uv run pytest tests/unit -q`, report the run as partial,
 - [ ] Live tests run once if the change touches `app/pesu.py`, `app/models/upstream.py` or
   `/authenticate` and credentials exist; otherwise the PR says they were not run locally. CI runs
   them on the PR either way: report its result.
-- [ ] `uv run pre-commit run --all-files` passes.
+- [ ] `uv run pre-commit run --all-files --hook-stage manual` passes.
 - [ ] Docker image builds, runs as UID 10001 and answers on `/health` when the change affects
   runtime, dependencies or the `Dockerfile`.
 - [ ] README, `docs/`, OpenAPI docs (`app/docs/`) and comments updated for any behaviour change.

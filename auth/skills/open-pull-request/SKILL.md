@@ -50,7 +50,7 @@ units, or leave the history as is (PRs are squash-merged).
 git fetch origin
 git rebase origin/dev
 uv sync --all-groups
-uv run pre-commit run --all-files
+uv run pre-commit run --all-files --hook-stage manual     # manual: with the two hooks only CI runs
 ```
 
 If `openapi.json` conflicts, do not merge the JSON by hand. Resolve the other files, run
@@ -66,6 +66,9 @@ git remote -v                                # origin must be pesu-dev/auth
 git branch --show-current                    # never dev or main
 git push -u origin HEAD
 ```
+
+CI can have committed to the branch since your last push ("What CI commits to your branch" in
+`.agents/pesudev-skills/auth/docs/ci-cd.md`): `git pull --rebase` before every later one.
 
 If `origin` is a fork, the clone predates the move away from forks: load `setup-environment`,
 which re-points the remotes, then push. Push only to a branch you created; if the push is rejected

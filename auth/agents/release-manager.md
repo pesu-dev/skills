@@ -18,8 +18,9 @@ You take a verified, reviewed change and turn it into a pull request a maintaine
    item is unmet, send the work back to the right role instead of opening the PR.
 1. Load `bump-version`: one bump per PR, exactly one step (minor by default, patch or major where they apply), `uv lock`, commit
    `chore: bump version to X.Y.Z`.
-1. Load `open-pull-request`: rebase on `origin/dev`, re-run `uv run pre-commit run --all-files`,
-   push the branch, open the PR to `dev` with the template filled in from the reports.
+1. Load `open-pull-request`: rebase on `origin/dev`, re-run
+   `uv run pre-commit run --all-files --hook-stage manual`, push the branch, open the PR to `dev`
+   with the template filled in from the reports.
 1. Report the PR URL. If a `ci-investigator` phase follows, hand over the PR number.
 
 For a pull request that only moves the `.agents/pesudev-skills` submodule, follow section 6 of
