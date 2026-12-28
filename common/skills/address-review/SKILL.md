@@ -22,7 +22,7 @@ gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query=
   query($owner:String!,$repo:String!,$n:Int!,$endCursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$n){
     reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line
       comments(first:50){nodes{databaseId state author{login} body}}}}}}}'
-gh api 'repos/{owner}/{repo}/pulls/<n>/reviews' --jq '.[] | select(.state=="PENDING") | .id'
+gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews' --jq '.[] | select(.state=="PENDING") | .id'
 ```
 
 Write a list: who, where, what they want, open or not. Read everything before the first change. A
@@ -30,8 +30,10 @@ later comment can take back an earlier one: the latest counts, and the older thr
 says so.
 
 The last command finds a review that your human has written but not submitted. Nobody else can see
-it. Read it with `gh api 'repos/{owner}/{repo}/pulls/<n>/reviews/<id>/comments'` and make the
-changes, but do not reply to it. Submit it or delete its comments only when asked.
+it. Read it with `gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews/<id>/comments'` and make
+the changes, but do not reply to it. Submit it or delete its comments only when asked. GitHub allows
+a person one pending review, so it may refuse your replies in other threads until this one is
+submitted: then hand over drafts.
 
 ## 2. Decide on each one
 
@@ -60,8 +62,10 @@ changes, but do not reply to it. Submit it or delete its comments only when aske
   reviewer who applied a suggestion or updated the branch, or an app that commits generated files.
   `git pull --rebase` puts your new commits on top of theirs. Never force-push over them.
 - New commits on the same branch, one per topic. Do not amend or squash what has been reviewed: the
-  reviewer wants to see what is new, and the merge squashes it anyway. Rebase on the base branch
-  only for a conflict, and say that you did.
+  reviewer wants to see what is new, and the merge squashes it anyway.
+- Rebase on the base branch only for a conflict, and say that you did. Do it after the
+  `git pull --rebase` above, and push with `git push --force-with-lease`. Another `git pull --rebase`
+  at that point brings the old commits back, and the conflict with them.
 - Only what the review is about.
 - Run the project's checks (`run-checks` or `run-tests`), and look at what a person sees
   (`run-locally`). A fix gets reviewed like any other change (`review-change`).
@@ -70,7 +74,8 @@ changes, but do not reply to it. Submit it or delete its comments only when aske
 
 ## 4. Answer each one
 
-One reply per thread, in the thread. Start with the result:
+One reply per thread, in the thread, to its first comment: GitHub takes no reply to a reply. Start
+with the result:
 
 - Done: "Fixed in `<commit>`:", what it does now, where else you changed it, how you checked it.
 - Done differently: the same, and why not as asked.
@@ -80,7 +85,7 @@ Short, no thanks and no apologies, and nothing you did not check. If a later pus
 wrong, correct it there.
 
 ```bash
-gh api 'repos/{owner}/{repo}/pulls/<n>/comments/<databaseId>/replies' -F body=@<file>    # in a thread
+gh api 'repos/{owner}/{repo}/pulls/<n>/comments/<databaseId>/replies' -F body=@<file>    # in a thread: the id of its first comment
 gh pr comment <n> --body-file <file>                                                     # to a review or the conversation
 ```
 
