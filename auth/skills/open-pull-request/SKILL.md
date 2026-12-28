@@ -67,10 +67,11 @@ git branch --show-current                    # never dev or main
 git push -u origin HEAD
 ```
 
-CI can have committed to the branch since your last push ("What CI commits to your branch" in
-`.agents/pesudev-skills/auth/docs/ci-cd.md`): `git pull --rebase` before every later one. If the
-branch then conflicts with `dev`, rebase it on `origin/dev` after that pull, and push with
-`git push --force-with-lease`, without pulling again.
+For every later push, do not rebase on `origin/dev` as in section 3. Start with `git pull --rebase`,
+since CI can have committed to the branch ("What CI commits to your branch" in
+`.agents/pesudev-skills/auth/docs/ci-cd.md`), run the checks and push. Only if the branch conflicts
+with `dev`, rebase it on `origin/dev` after that pull, and push with `git push --force-with-lease`.
+A pull after the rebase would put `dev`'s commits into your pull request.
 
 If `origin` is a fork, the clone predates the move away from forks: load `setup-environment`,
 which re-points the remotes, then push. Push only to a branch you created; if the push is rejected

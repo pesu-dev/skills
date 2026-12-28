@@ -59,9 +59,9 @@ is the safety net for whoever forgets. On a pull request it commits, as `pesu-de
   yours to set;
 - `uv.lock` and `openapi.json`, if they are out of date.
 
-If `dev` has a new version by then, it merges `dev` into the branch first. Refresh pull requests
-does that too, as soon as a merge takes the version yours has. So `git pull --rebase` before you
-push again.
+When it has to raise the version and `dev` has a new one by then, it merges `dev` into the branch
+first. Refresh pull requests does that too, as soon as a merge takes the version yours has. So
+`git pull --rebase` before you push again.
 
 When the branch conflicts with `dev`, all of this is yours to do. GitHub starts no CI for a pull
 request with a conflict, so its checks stay missing instead of failing. In this order:

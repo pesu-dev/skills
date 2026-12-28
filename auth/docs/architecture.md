@@ -18,38 +18,40 @@ Deployed on Render (free tier, Singapore) as a single uvicorn worker: production
 
 ## Where things are
 
-| Path                                    | Responsibility                                                                                                        |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `app/app.py`                            | The FastAPI app: lifespan, middleware, exception handlers, all routes                                                 |
-| `app/openapi.py`                        | `install_openapi`, which installs the OpenAPI override (below)                                                        |
-| `app/cli.py`                            | `build_arg_parser()` and `main()`: the command line, the logging setup and uvicorn                                    |
-| `app/pesu.py`                           | `PESUAcademy`: the login and profile calls, building the profile, the client lifecycle, `_upstream_call`              |
-| `app/resilience.py`                     | `CircuitBreaker` and `Bulkhead` between the logins and PESU Academy, and their constants                              |
-| `app/ratelimit.py`                      | The `/authenticate` rate limits, `client_ip`, `require_trusted_proxies` and the five rate-limit settings              |
-| `app/models/request.py`                 | `RequestModel`, the `/authenticate` body                                                                              |
-| `app/models/response.py`                | `ResponseModel`, the body of a successful `/authenticate`                                                             |
-| `app/models/error.py`                   | `ErrorResponseModel`, the body of every error, on every route                                                         |
-| `app/models/profile.py`                 | `ProfileField` (the field names a caller can request) and `ProfileModel`                                              |
-| `app/models/upstream.py`                | The shapes read from PESU Academy: `LoginResponse`, `ProfileResponse`, `StudentInfo`, `StudentPhoto`, `ErrorEnvelope` |
-| `app/models/metrics.py`                 | `MetricsModel` and friends: the `/metrics?fmt=json` view, built from a snapshot                                       |
-| `app/models/health.py`                  | `HealthModel`, the `/health` body, and `Environment`, the values `PESU_AUTH_ENVIRONMENT` may take                     |
-| `app/exceptions/base.py`                | `PESUAcademyError(message, status_code, headers, detail, code)`, the base of every handled error, and `ErrorCode`     |
-| `app/exceptions/authentication.py`      | `AuthenticationError` 401, `UpstreamError` 502, `ProfileFetchError` 502, `ProfileParseError` 422                      |
-| `app/exceptions/request.py`             | `RequestBodyParseError` 400, `RouteNotFoundError` 404, `MethodNotAllowedError` 405                                    |
-| `app/exceptions/metrics.py`             | `MetricsAuthorizationError` 401 with `WWW-Authenticate: Bearer`                                                       |
-| `app/exceptions/limits.py`              | `RateLimitError` 429; `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` 503; all `Retry-After` |
-| `app/metrics/`                          | `collector.py` (`MetricFamily`, `FAMILIES`, `MetricsCollector`), `middleware.py`, `prometheus.py`, `auth.py`          |
-| `app/docs/*.py`                         | `ApiDocs` request and response examples per route, fed to the route decorators                                        |
-| `app/templates/playground.html`         | The API Explorer at `/`: one self-contained file, no build step                                                       |
-| `docs/`                                 | The repository's human documentation: architecture, development, testing, metrics, deployment                         |
-| `openapi.json`                          | A generated copy of the schema, so that a PR's diff shows an API change; never edited by hand                         |
-| `scripts/run_tests.py`                  | The canonical test runner (coverage, live-test fallback)                                                              |
-| `scripts/benchmark/`                    | Load benchmarks against a running instance, and their analysis                                                        |
-| `scripts/sync_agents.py`                | Generates `.github/agents/` from the roles in the submodule; `--check` is the `sync-agents` hook                      |
-| `scripts/export_openapi.py`             | Writes the schema to `openapi.json`; `--check` is the `export-openapi` hook                                           |
-| `.github/agents/*.agent.md`             | GitHub Copilot custom agents, one generated wrapper per role; never edited by hand                                    |
-| `.github/scripts/check_version_bump.py` | Used by the *Version check* job                                                                                       |
-| `.github/scripts/check_skills_merge.py` | Decides whether the Update agent skills workflow may merge its own pull request                                       |
+| Path                                        | Responsibility                                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `app/app.py`                                | The FastAPI app: lifespan, middleware, exception handlers, all routes                                                 |
+| `app/openapi.py`                            | `install_openapi`, which installs the OpenAPI override (below)                                                        |
+| `app/cli.py`                                | `build_arg_parser()` and `main()`: the command line, the logging setup and uvicorn                                    |
+| `app/pesu.py`                               | `PESUAcademy`: the login and profile calls, building the profile, the client lifecycle, `_upstream_call`              |
+| `app/resilience.py`                         | `CircuitBreaker` and `Bulkhead` between the logins and PESU Academy, and their constants                              |
+| `app/ratelimit.py`                          | The `/authenticate` rate limits, `client_ip`, `require_trusted_proxies` and the five rate-limit settings              |
+| `app/models/request.py`                     | `RequestModel`, the `/authenticate` body                                                                              |
+| `app/models/response.py`                    | `ResponseModel`, the body of a successful `/authenticate`                                                             |
+| `app/models/error.py`                       | `ErrorResponseModel`, the body of every error, on every route                                                         |
+| `app/models/profile.py`                     | `ProfileField` (the field names a caller can request) and `ProfileModel`                                              |
+| `app/models/upstream.py`                    | The shapes read from PESU Academy: `LoginResponse`, `ProfileResponse`, `StudentInfo`, `StudentPhoto`, `ErrorEnvelope` |
+| `app/models/metrics.py`                     | `MetricsModel` and friends: the `/metrics?fmt=json` view, built from a snapshot                                       |
+| `app/models/health.py`                      | `HealthModel`, the `/health` body, and `Environment`, the values `PESU_AUTH_ENVIRONMENT` may take                     |
+| `app/exceptions/base.py`                    | `PESUAcademyError(message, status_code, headers, detail, code)`, the base of every handled error, and `ErrorCode`     |
+| `app/exceptions/authentication.py`          | `AuthenticationError` 401, `UpstreamError` 502, `ProfileFetchError` 502, `ProfileParseError` 422                      |
+| `app/exceptions/request.py`                 | `RequestBodyParseError` 400, `RouteNotFoundError` 404, `MethodNotAllowedError` 405                                    |
+| `app/exceptions/metrics.py`                 | `MetricsAuthorizationError` 401 with `WWW-Authenticate: Bearer`                                                       |
+| `app/exceptions/limits.py`                  | `RateLimitError` 429; `UpstreamUnavailableError`, `ProfileUnavailableError`, `ServerBusyError` 503; all `Retry-After` |
+| `app/metrics/`                              | `collector.py` (`MetricFamily`, `FAMILIES`, `MetricsCollector`), `middleware.py`, `prometheus.py`, `auth.py`          |
+| `app/docs/*.py`                             | `ApiDocs` request and response examples per route, fed to the route decorators                                        |
+| `app/templates/playground.html`             | The API Explorer at `/`: one self-contained file, no build step                                                       |
+| `docs/`                                     | The repository's human documentation: architecture, development, testing, metrics, deployment                         |
+| `openapi.json`                              | A generated copy of the schema, so that a PR's diff shows an API change; never edited by hand                         |
+| `scripts/run_tests.py`                      | The canonical test runner (coverage, live-test fallback)                                                              |
+| `scripts/benchmark/`                        | Load benchmarks against a running instance, and their analysis                                                        |
+| `scripts/sync_agents.py`                    | Generates `.github/agents/` from the roles in the submodule; `--check` is the `sync-agents` hook                      |
+| `scripts/export_openapi.py`                 | Writes the schema to `openapi.json`; `--check` is the `export-openapi` hook                                           |
+| `.github/agents/*.agent.md`                 | GitHub Copilot custom agents, one generated wrapper per role; never edited by hand                                    |
+| `.github/scripts/check_version_bump.py`     | Used by the *Version check* job                                                                                       |
+| `.github/scripts/plan_version_update.py`    | Decides whether CI raises a pull request's version, for the *Generate files* job                                      |
+| `.github/scripts/check_issue_assignment.py` | Used by the *Assigned to issue* check                                                                                 |
+| `.github/scripts/check_skills_merge.py`     | Decides whether the Update agent skills workflow may merge its own pull request                                       |
 
 ## Module singletons and patch points
 
