@@ -76,7 +76,7 @@ The hooks from other repositories (`pre-commit-hooks`, `mdformat`) are pinned by
 
 ```bash
 uv run pre-commit autoupdate
-uv run pre-commit run --all-files
+uv run pre-commit run --all-files --hook-stage manual
 ```
 
 ## Python version

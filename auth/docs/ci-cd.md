@@ -61,7 +61,16 @@ is the safety net for whoever forgets. On a pull request it commits, as `pesu-de
 
 If `dev` has a new version by then, it merges `dev` into the branch first. Refresh pull requests
 does that too, as soon as a merge takes the version yours has. So `git pull --rebase` before you
-push again. When the branch conflicts with `dev`, CI leaves all of this to you: rebase it.
+push again.
+
+When the branch conflicts with `dev`, all of this is yours to do. GitHub starts no CI for a pull
+request with a conflict, so its checks stay missing instead of failing. In this order:
+
+```bash
+git pull --rebase                 # first what CI committed to the branch
+git rebase origin/dev             # resolve the conflict, then check the version (bump-version)
+git push --force-with-lease       # no git pull --rebase in between: it brings the conflict back
+```
 
 The *Version check*, `uv-lock` and `export-openapi` still run afterwards, and fail if something is
 still out of date. The two hooks run only in CI: a commit and a plain `pre-commit run` skip them,

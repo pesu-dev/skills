@@ -35,7 +35,7 @@ not, add characterisation tests first, in a separate commit.
 ```bash
 uv run python scripts/run_tests.py
 uv run python scripts/export_openapi.py --check         # must pass without regenerating openapi.json
-uv run pre-commit run --all-files
+uv run pre-commit run --all-files --hook-stage manual
 ```
 
 Also compare `/metrics` output for the same requests before and after if the refactor touches
