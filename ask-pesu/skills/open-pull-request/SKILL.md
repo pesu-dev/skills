@@ -75,7 +75,8 @@ gh pr create --repo pesu-dev/ask-pesu --base dev --head <branch> \
 ## 6. After
 
 Report the URL, then watch: `gh pr checks <n> --repo pesu-dev/ask-pesu --watch`. For a red check,
-`fix-ci`. Do not merge, and do not chase reviewers. CODEOWNERS decides who reviews.
+`fix-ci`. For comments, `address-review`. Do not merge, and do not chase reviewers. CODEOWNERS
+decides who reviews.
 
 Once it is merged, `askpesu-dev` gets the api and Docker Container Build builds both images. If you
 are still working with the human, check both:

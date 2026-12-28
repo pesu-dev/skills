@@ -25,7 +25,7 @@ issue.
 ```bash
 gh pr diff <n> --repo pesu-dev/oauth2
 git -C .agents/pesudev-skills fetch origin main
-git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- oauth2 README.md
+git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- oauth2 common README.md
 ```
 
 Search for every name that was renamed, removed or redefined: files, functions, routes, scopes,
@@ -52,6 +52,8 @@ git switch -c docs/oauth2-<slug> origin/main
   already say needs a pointer, not a copy.
 - A new skill is `oauth2/skills/<name>/SKILL.md` with `name` and `description`, and a row in
   `AGENTS.md`. A new role or doc is listed there too.
+- `oauth2/skills/address-review` is a link to `common/skills/`: a change to it reaches every
+  project, so keep this one's names out of it.
 
 ## 3. Check it
 

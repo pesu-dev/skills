@@ -9,8 +9,8 @@ this document; this file is the reference for the rules and the role handoffs.
 An agent working autonomously **may**: read anything in the repo; create branches; edit code, tests
 and docs; run the app, the tests (live tests once, never alongside another live run), linters,
 Docker builds and benchmarks against a local instance; commit; push **the branch it created** to
-`pesu-dev/auth`; open a PR from that branch to `dev`; read CI results and push fixes to its own PR
-branch.
+`pesu-dev/auth`; open a PR from that branch to `dev`; read CI results, push fixes to its own PR
+branch, and answer the review of its own PR.
 
 An agent **must not**: push to `dev` or `main`, or to a branch it did not create; delete branches;
 merge, approve or close PRs it did not open; trigger or call any deploy; change repository settings, secrets or
@@ -37,21 +37,22 @@ report described below with the exact question or blocker.
 
 ## The lifecycle
 
-| #   | Phase        | Role (`.agents/pesudev-skills/auth/agents/`)             | Skills                                             | Exit criterion                                                                                                   |
-| --- | ------------ | -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 1   | Triage       | `planner`                                                | `triage-issue`, `navigate-codebase`                | Problem restated, type classified, acceptance criteria written                                                   |
-| 2   | Plan         | `planner`                                                | area skill (`add-endpoint`, `update-scraper`, ...) | Written plan: files to change, tests to add, docs to update, version impact, risks                               |
-| 3   | Set up       | `implementer`                                            | `setup-environment`                                | Clean branch from `origin/dev`, baseline tests green                                                             |
-| 4   | Test first   | `test-engineer`                                          | `write-tests`                                      | New tests written and failing for the right reason                                                               |
-| 5   | Implement    | `implementer` (+ `scraper-specialist` for upstream work) | area skill                                         | Tests pass; code follows `.agents/pesudev-skills/auth/docs/conventions.md`                                       |
-| 6   | Verify       | `test-engineer`                                          | `run-tests`, `run-locally`                         | Full suite green with 100% line and branch coverage, lint clean, app and Docker smoke pass, live run if relevant |
-| 7   | Document     | `docs-writer`                                            | `update-docs`                                      | README, `docs/`, OpenAPI docs, CONTRIBUTING and comments match behaviour                                         |
-| 8   | Review       | `reviewer`, `security-auditor`                           | `review-change`, `security-review`                 | No blocking findings; every finding fixed or explicitly justified                                                |
-| 9   | Release prep | `release-manager`                                        | `bump-version`, `open-pull-request`                | Version bumped once, commits clean, PR opened to `dev`                                                           |
-| 10  | CI           | `ci-investigator`                                        | `fix-ci`                                           | All PR checks green, or a blocker reported                                                                       |
+| #   | Phase             | Role (`.agents/pesudev-skills/auth/agents/`)             | Skills                                             | Exit criterion                                                                                                   |
+| --- | ----------------- | -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | Triage            | `planner`                                                | `triage-issue`, `navigate-codebase`                | Problem restated, type classified, acceptance criteria written                                                   |
+| 2   | Plan              | `planner`                                                | area skill (`add-endpoint`, `update-scraper`, ...) | Written plan: files to change, tests to add, docs to update, version impact, risks                               |
+| 3   | Set up            | `implementer`                                            | `setup-environment`                                | Clean branch from `origin/dev`, baseline tests green                                                             |
+| 4   | Test first        | `test-engineer`                                          | `write-tests`                                      | New tests written and failing for the right reason                                                               |
+| 5   | Implement         | `implementer` (+ `scraper-specialist` for upstream work) | area skill                                         | Tests pass; code follows `.agents/pesudev-skills/auth/docs/conventions.md`                                       |
+| 6   | Verify            | `test-engineer`                                          | `run-tests`, `run-locally`                         | Full suite green with 100% line and branch coverage, lint clean, app and Docker smoke pass, live run if relevant |
+| 7   | Document          | `docs-writer`                                            | `update-docs`                                      | README, `docs/`, OpenAPI docs, CONTRIBUTING and comments match behaviour                                         |
+| 8   | Review            | `reviewer`, `security-auditor`                           | `review-change`, `security-review`                 | No blocking findings; every finding fixed or explicitly justified                                                |
+| 9   | Release prep      | `release-manager`                                        | `bump-version`, `open-pull-request`                | Version bumped once, commits clean, PR opened to `dev`                                                           |
+| 10  | CI                | `ci-investigator`                                        | `fix-ci`                                           | All PR checks green, or a blocker reported                                                                       |
+| 11  | Answer the review | `implementer`                                            | `address-review`                                   | Each comment is done, answered, or waiting for a decision                                                        |
 
-Loop back from 8 to 5 until the review is clean, and from 10 to 5 when CI finds something. Keep the
-plan from phase 2 updated as reality changes it.
+Loop back from 8 to 5 until the review is clean, and from 10 or 11 to 5 when CI or a reviewer finds
+something. Keep the plan from phase 2 updated as reality changes it.
 
 ### Using roles
 

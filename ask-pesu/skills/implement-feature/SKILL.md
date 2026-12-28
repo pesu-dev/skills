@@ -77,7 +77,7 @@ three times: hand back.
 ## 7. Open the PR (`release-manager`) and watch CI (`ci-investigator`)
 
 Check the definition of done, load `open-pull-request`, then `fix-ci` for a red check. Push fixes to
-the same branch.
+the same branch. When a review arrives, `address-review`.
 
 ## 8. Report
 

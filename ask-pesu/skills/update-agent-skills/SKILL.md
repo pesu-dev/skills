@@ -23,7 +23,7 @@ The material describes `dev`, and is checked against `dev`, so write it after th
 ```bash
 gh pr diff <n> --repo pesu-dev/ask-pesu
 git -C .agents/pesudev-skills fetch origin main
-git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- ask-pesu README.md
+git -C .agents/pesudev-skills grep -n "<old name>" FETCH_HEAD -- ask-pesu common README.md
 ```
 
 Search for every name that was renamed, removed or redefined: files, functions, settings, events,
@@ -50,6 +50,8 @@ git switch -c docs/ask-pesu-<slug> origin/main
   needs a pointer, not a copy.
 - A new skill is `ask-pesu/skills/<name>/SKILL.md` with `name` and `description`, and a row in
   `AGENTS.md`. A new role or doc is listed there too.
+- `ask-pesu/skills/address-review` is a link to `common/skills/`: a change to it reaches every
+  project, so keep this one's names out of it.
 
 ## 3. Check it
 

@@ -172,6 +172,7 @@ when a task matches a row below, open that `SKILL.md` and follow it.
 | `security-review`        | Any change to input handling, logging, auth, upstream, dependencies                                             |
 | `bump-version`           | Preparing the version bump for a PR                                                                             |
 | `open-pull-request`      | Committing, pushing the branch and opening the PR                                                               |
+| `address-review`         | Your PR has comments: decide, change, answer                                                                    |
 | `fix-ci`                 | A GitHub Actions check failed                                                                                   |
 | `prepare-release`        | A maintainer is about to release to production, or has just released                                            |
 | `diagnose-production`    | Production or staging misbehaves; reading `/metrics` and status pages                                           |
