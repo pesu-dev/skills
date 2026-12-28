@@ -119,7 +119,8 @@ while a username is locked, and the documented 429 still matches a real response
 
 ## Verifying
 
-- `uv run python scripts/run_tests.py`, then `uv run pre-commit run --all-files`.
+- `uv run python scripts/run_tests.py`, then
+  `uv run pre-commit run --all-files --hook-stage manual`.
 
 - Locally, with a made-up username, never the `TEST_*` account (two PESU calls):
 

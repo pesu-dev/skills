@@ -44,6 +44,7 @@ today's behaviour now. Afterwards there is nothing to compare with.
 | `conf/collection.yaml`, payload, document text    | `change-collection-contract` |
 | A setting or an environment variable              | `add-configuration`          |
 | Packages and versions                             | `update-dependencies`        |
+| A workflow, or a script it runs                   | `change-workflow`            |
 | A bug                                             | `fix-bug`                    |
 | Structure only                                    | `refactor`                   |
 

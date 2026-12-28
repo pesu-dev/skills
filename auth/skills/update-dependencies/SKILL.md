@@ -76,7 +76,7 @@ The hooks from other repositories (`pre-commit-hooks`, `mdformat`) are pinned by
 
 ```bash
 uv run pre-commit autoupdate
-uv run pre-commit run --all-files
+uv run pre-commit run --all-files --hook-stage manual
 ```
 
 ## Python version
@@ -93,7 +93,7 @@ anyone running from source: major version.
 ```bash
 uv lock --check
 uv run python scripts/run_tests.py
-uv run pre-commit run --all-files
+uv run pre-commit run --all-files --hook-stage manual   # manual: openapi.json too
 docker build . --tag pesu-auth-test             # the image must build from the lock
 uvx --python 3.14 pip-audit --strict --require-hashes --disable-pip -r <(uv export --frozen --no-dev --no-emit-project)
 ```

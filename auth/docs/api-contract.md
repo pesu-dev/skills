@@ -139,7 +139,7 @@ both limits; only the log's `detail` says which one was reached.
   table, the error table in `docs/architecture.md`, the configuration table in `docs/development.md`
   and the metric rows in `docs/metrics.md` list everything the code has.
 - `openapi.json`, a committed copy of the schema with `0.0.0` in place of the version, shows a
-  contract change in the PR's diff. The `export-openapi` hook and
+  contract change in the PR's diff. The `export-openapi` hook, which only CI runs, and
   `test_the_committed_schema_is_current` fail when it is out of date;
   `uv run python scripts/export_openapi.py` regenerates it. Read its diff: a line you did not mean to
   change is a contract change you did not mean to make.

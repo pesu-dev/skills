@@ -186,8 +186,9 @@ example): agents would have two competing skills for the same task.
 
 `common/skills/address-review` is linked into every project. A skill belongs here when nearly all
 of it is the same everywhere; where the names and the traps differ, each project has its own. A
-common skill names no project's files, checks or branches, only skills that every project linking it
-has: Reference Checks does not follow the links, so nothing would notice a wrong name.
+common skill names no project's files, checks or branches, only skills, and gives both names where
+they differ (`run-checks` or `run-tests`): Reference Checks does not follow the links, so nothing
+would notice a wrong name.
 
 ## Adding a project
 

@@ -181,9 +181,9 @@ After the callouts:
 ```
 
 An issue that changes a workflow ends its Proposed change with a **House rules for workflow
-changes:** list, copied from #209 or #210 after checking each rule against `.github/workflows/` on
-`dev`: the required **Greenlight - CI checks** job, the shared workflows in pesu-dev/actions, and
-that the PR's own checks test a workflow change. Repository settings that only a maintainer can
+changes:** list, laid out as in #209, with the rules from `change-workflow` that apply: the two
+required checks, what a new job in *CI Checks* needs, the shared workflows in pesu-dev/actions, and
+which workflows the PR's own checks test. Repository settings that only a maintainer can
 change go in a **Maintainer checklist:** next to it, and an acceptance criterion says the
 maintainers have ticked it (#209).
 
