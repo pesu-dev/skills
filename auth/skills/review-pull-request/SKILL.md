@@ -141,15 +141,16 @@ gh api graphql -f query='mutation{unresolveReviewThread(input:{threadId:"<id>"})
 
 GitHub allows one pending review per person on a pull request, so creating a review fails while the
 maintainer has a draft. Ask whether to add to their draft: find its `node_id` with
-`gh api repos/pesu-dev/auth/pulls/<n>/reviews --jq '.[] | select(.state=="PENDING")'`, add comments
-with the GraphQL mutations `addPullRequestReviewThread` (new thread) and
+`gh api --paginate repos/pesu-dev/auth/pulls/<n>/reviews --jq '.[] | select(.state=="PENDING")'`,
+add comments with the GraphQL mutations `addPullRequestReviewThread` (new thread) and
 `addPullRequestReviewThreadReply` (reply), passing that `pullRequestReviewId`, and leave submitting
 it to them.
 
 ## 5. Re-review new commits
 
 ```bash
-gh api repos/pesu-dev/auth/pulls/<n>/reviews --jq '[.[] | select(.user.login=="<you>")][-1].commit_id'
+# GitHub returns 30 reviews at a time, oldest first, and each reply in a thread counts as one
+gh api --paginate repos/pesu-dev/auth/pulls/<n>/reviews --jq '.[] | select(.user.login=="<you>") | .commit_id' | tail -1
 git fetch origin <last reviewed sha>                                              # if you don't have it (full SHA)
 git diff <last reviewed sha> pr/<n>                                               # no rebase since
 diff <(git diff origin/dev...<last reviewed sha>) <(git diff origin/dev...pr/<n>) # after a rebase
